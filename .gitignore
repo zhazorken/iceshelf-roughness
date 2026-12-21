@@ -1,9 +1,18 @@
 __pycache__/
 *.pyc
-results/
-results_coarse/
-mac/
-obs/*.npz
-*.nc
-figs/
 *.log
+*.tmp
+# model output and figures are generated (archived on Zenodo, not in git)
+results*/**
+!results*/.gitkeep
+results_surface_frac.pkl
+*.pkl
+*.npz
+figs/**
+!figs/.gitkeep
+# BedMachine extracts (cut from NSIDC-0756 with extract_*.py)
+obs/**
+!obs/.gitkeep
+*.nc
+mac/
+.DS_Store
