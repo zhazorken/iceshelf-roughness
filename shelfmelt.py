@@ -46,8 +46,12 @@ P0 = dict(
     # Suppression phi = 1 - exp(-F / pool_hc): stratification strengthens as the pond ages.
     pool_mode="relax", pool_hc=2.0, pool_flush_tau=0.1, z_front=None,
     pool_every_yr=0.1,   # basin recomputation interval (yr)
-    # viscous creep closure: rate(k) = rho_w g k H^2 / (2 eta (1 + k^2 H^2)); 0 = off
+    # viscous creep closure: rate(k) = (rho_w - rho_i) g k H^2 / (2 eta (1 + k^2 H^2)); 0 = off
+    # (restoring density = ice-water contrast; before Dec 2026 this used rho_w, 9.35x too fast)
     creep_eta=0.0, creep_every_yr=0.1,
+    # vertical strain (Dec 2026, referee test): relief decays at the vertical strain rate of a steady shelf,
+    # s(x) = (-U dH/dx - w_ref)/H, i.e. the thinning not supplied by smooth-shelf melt; 0 = off, 1 = on
+    strain=0.0,
     # Huppert-Turner-type layering: in a stratified ambient, melt on steep faces organizes into
     # horizontal layers of thickness ht_layer (m), fixed in depth; melt is modulated by a sawtooth
     # 1 + ht_amp (2 phase - 1), strongest just below each layer top. 0 = off.
@@ -199,12 +203,16 @@ def pond_depth(zb):
 
 class Creep:
     """Spectral viscous relaxation of basal topography with a flat (bridging) surface.
-    Half-space (Haskell) rate for kH >> 1, hydrostatic (no closure) for kH << 1."""
-    def __init__(self, ny, nx, dx, H, eta, rho_w):
+    Rate drho g k H^2 / [2 eta (1 + k^2 H^2)] with drho = rho_w - rho_i, the density contrast across
+    the ice-water interface (the water pressure drop rho_w g zeta at a raised base is offset by the
+    overburden drop rho_i g zeta). Tends to the half-space rate drho g / (2 eta k) (Haskell 1935;
+    Turcotte & Schubert 2002) for kH >> 1, and is within about 7% of the Stokes solution for a layer
+    with a flat free-slip top for kH > 1 (Stubblefield et al. 2023, Proc. R. Soc. A 479, 20230290)."""
+    def __init__(self, ny, nx, dx, H, eta, drho):
         ky = 2 * np.pi * np.fft.fftfreq(ny, dx)
         kx = 2 * np.pi * np.fft.rfftfreq(2 * nx, dx)       # even extension in x
         k = np.hypot(*np.meshgrid(kx, ky))
-        self.rate = rho_w * G * k * H ** 2 / (2 * eta * (1 + (k * H) ** 2))
+        self.rate = drho * G * k * H ** 2 / (2 * eta * (1 + (k * H) ** 2))
         self.nx = nx
     def apply(self, z, dt_s):
         ze = np.concatenate([z, z[:, ::-1]], axis=1)
@@ -230,6 +238,18 @@ class Seeder:
         self.hk = rng.uniform(p["crev_H"], Hmax, n) if Hmax > p["crev_H"] else np.full(n, p["crev_H"])
         self.hwk = self.hk / np.tan(np.deg2rad(p["crev_wall"])) if p["crev_H"] > 0 else np.zeros(n)
         self.hw = float(self.hwk.max()) if p["crev_H"] > 0 else 0.0
+        # inherited relief (Dec 20, 2026): a random field band-limited to inh_lmin..inh_lmax along flow and longer
+        # than inh_ly across flow, with rms inh_amp (m), entering at the GL; periodic in s over inh_period (m).
+        self.inh = None
+        if p.get("inh_amp", 0.0) > 0:
+            irng = np.random.default_rng(1000 + p["seed"]); dsi = 2.0 * p["dx"]
+            ns = int(round(p.get("inh_period", 160e3) / dsi)); nyi = len(y)
+            ks = np.fft.fftfreq(ns, dsi)[:, None]; kyi = np.fft.fftfreq(nyi, p["dx"])[None, :]
+            sel = ((np.abs(ks) >= 1 / p.get("inh_lmax", 20e3)) & (np.abs(ks) <= 1 / p.get("inh_lmin", 2e3))
+                   & (np.abs(kyi) <= 1 / p.get("inh_ly", 1e3)))
+            g = np.real(np.fft.ifft2(sel * np.exp(2j * np.pi * irng.random(sel.shape))))
+            self.inh = (p["inh_amp"] * g / max(g.std(), 1e-12)).T          # (ny, ns)
+            self.inh_ds = dsi
 
     def column(self, s):
         p, col = self.p, np.zeros_like(self.y)
@@ -241,6 +261,8 @@ class Seeder:
         if p["chan_amp"] > 0:
             ph = 2 * np.pi * (self.y - s * np.tan(np.deg2rad(p["chan_angle"]))) / p["chan_lambda"]
             col = col + p["chan_amp"] * np.cos(ph)
+        if self.inh is not None:
+            col = col + self.inh[:, int(np.floor(s / self.inh_ds)) % self.inh.shape[1]]
         return col + self.noise[:, int(np.floor(s / p["dx"])) % self.noise.shape[1]]
 
     def prefill(self, x):
@@ -279,8 +301,14 @@ def run(p, regime):
     Tanom = np.zeros(int((float(zbar.max()) + 200 - tz_z0) / p["tz_dz"]) + 1); ib = None
     # meltwater cannot cool a layer below its freezing point: cap the anomaly at -TF(z)
     TFbin = thermal_driving(tz_z0 + p["tz_dz"] * (np.arange(len(Tanom)) + 0.5), p)
-    creep = Creep(ny, nx, dx, float(H1.mean()), p["creep_eta"], p["rho_w"]) if p["creep_eta"] > 0 else None
+    creep = (Creep(ny, nx, dx, float(H1.mean()), p["creep_eta"], p["rho_w"] - p["rho_i"])
+             if p["creep_eta"] > 0 else None)
     dt = dx / p["U_ice"] * SPY
+    sdec = None
+    if p.get("strain", 0.0) > 0:
+        wbar = np.atleast_2d(w_ref).mean(0)                                   # smooth-shelf melt (m/s)
+        s = np.maximum(0.0, (-p["U_ice"] / SPY * np.gradient(H1, dx) - wbar) / H1) * p["strain"]
+        sdec = np.exp(-s * dt)[None, :]
     nsteps = int(round(p["years"] * p["U_ice"] / dx))
     steps_per_yr = p["U_ice"] / dx
     every = max(1, int(round(p["diag_every"] * steps_per_yr)))
@@ -348,6 +376,8 @@ def run(p, regime):
             Tanom = np.maximum(Tanom + dt * (-cool - Tanom / (p["tz_tau"] * SPY)), -TFbin)
         if creep is not None and n % creep_every == 0:
             zp = creep.apply(zp, creep_every * dt)
+        if sdec is not None:
+            zp = zp * sdec
         if snap_every and (n + 1) % snap_every == 0:
             snaps.append(((n + 1) / steps_per_yr, zp.astype(np.float32), (m * SPY).astype(np.float32)))
         if n >= navg0 and n % every == 0:

@@ -8,7 +8,7 @@ def incH(rec, x0=5e3, x1=38e3):
     tot = z[:, m] / H[None, m]
     return float(q.max()), float(np.percentile(q, 99.9)), float(tot.max())
 if __name__ == "__main__":
-    R = F.load(["results", "mac/results"]); out = {}
+    R = F.load(["results_ed"]); out = {}     # current-code runs (rerun_ed.py, rerun_vuln.py)
     for r in R:
         key = None
         if r["group"] == "ens": key = ("40", r["variant"])

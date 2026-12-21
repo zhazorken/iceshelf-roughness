@@ -9,6 +9,7 @@ else:
     kw = {"terr": {}, "saw": dict(ph=0.0), "smo": dict(ua=1e-3)}[case]
     q, regime = T.job(Ly=3e3, **kw); q.update(snap_years=0.5, snap_dx=20.0)
 t = time.time(); out = sm.run(q, regime); out["params"] = q
-pickle.dump({k: out[k] for k in ("x", "y", "zbar", "snap_t", "snaps", "snap_melt", "params", "G")},
-            open(f"results_coarse/movie_{case}.pkl", "wb"))
-print(case, "done", round(time.time() - t), "s", "G", round(out["G"], 2))
+f = f"results_coarse/movie_{case}.pkl"; tmp = f + ".tmp"          # write then rename (Dec 20, 2026)
+pickle.dump({k: out[k] for k in ("x", "y", "zbar", "snap_t", "snaps", "snap_melt", "params", "G")}, open(tmp, "wb"))
+os.replace(tmp, f)
+print(case, "done", round(time.time() - t), "s", "G", round(out["G"], 2), flush=True)

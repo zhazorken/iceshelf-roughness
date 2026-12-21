@@ -1,6 +1,7 @@
 """Extra SI figures: S14 (T(z) layering) and S15 (surface hydrofracture)."""
 import pickle, glob, numpy as np, matplotlib.pyplot as plt
 from main_figs import *          # style, COL, SHORT
+import os, figures as F
 from figures import save, panel_label, INK, MUTED, GRID
 
 def d_at(D, P, q=0.01):
@@ -11,11 +12,10 @@ def figS_surface():
     fig = plt.figure(figsize=(7.2, 3.6))
     gs = fig.add_gridspec(2, 3, height_ratios=[1, 0.22], wspace=0.28, hspace=0.55)
     axs = [fig.add_subplot(gs[0, i]) for i in range(3)]
-    lab = {"shear": "Shear", "dns": "DNS law", "conv": "sin$^{2/3}$ convection", "theta": "DNS convection, $u_*=0$",
-           "plume": "Plume law", "dnsF": "DNS law + flat strat.", "convF": "sin$^{2/3}$ + flat strat.",
-           "convA": "sin$^{2/3}$ + aging ponds"}
-    col = dict(COL, convA="#2a9d8f", convF="#d1495b", dns="#c98a14")
-    ls_ = {"convF": (0, (4, 1.5)), "dnsF": (0, (4, 1.5)), "convA": (0, (1, 1))}
+    nm = dict(F.SHORT, shear="Shear melt", dns="Conv.-shear, tidal $u_*$", plume="Plume-driven melt")
+    lab = {k: nm[k] for k in ("shear", "conv", "theta", "plume", "dnsF")}
+    col = COL
+    ls_ = {}
     nz = lambda P: np.where(P > 0, P, np.nan)
     for ax in axs:
         ax.axvspan(0.02, 0.1, color="#e9eef4", zorder=0, lw=0)
@@ -40,7 +40,7 @@ def figS_surface():
         ax.plot(D, nz(res[(f"seed{h}", False)]), color=INK, lw=0.8, ls=ls)
     ax.set_title("120 m (dashed), 250 m (solid)", pad=4); panel_label(ax, "b")
     lg = fig.add_subplot(gs[1, :]); lg.axis("off")
-    lg.legend(handles=h1, loc="center", ncol=5, fontsize=6.2, handlelength=2.4, columnspacing=1.4)
+    lg.legend(handles=h1, loc="center", ncol=6, fontsize=6.2, handlelength=2.0, columnspacing=1.2)
     save(fig, "FigS15_surface_fracture")
     print("d/H at which 1% cut through (random, aligned, local):")
     keys = list(lab) + ["seed40"] + [f"crev{h}_{v}" for h in (120, 250) for v in ("shear", "conv", "plume", "dnsF")] + ["seed120", "seed250"]
@@ -50,7 +50,8 @@ def figS_surface():
 
 def _ld(name):
     import pickle
-    z = np.load(f"results/{name}.npz"); r = pickle.loads(z["meta"].tobytes())
+    z = np.load(f"results_ed/{name}.npz" if os.path.exists(f"results_ed/{name}.npz") else f"results/{name}.npz")
+    r = pickle.loads(z["meta"].tobytes())
     r.update({k: z[k] for k in z.files if k != "meta"}); return r
 
 def figS_tz():
@@ -80,15 +81,15 @@ def figS_tz():
         g = np.degrees(np.arctan(np.abs(np.gradient(F, d["params"]["dx"], axis=1))))[:, (x > 1000) & (x < 4500)]
         return 100 * (g < 1).mean()
     base = flat(_ld(f"stair__none__M1__{v}__s1"))
-    series = [("M = 1, $\\gamma$ = 0.1", [f"stair__tz0.1-rise{r}__M1__{v}__s1" for r in rises], rises, "#6a4c93", "-"),
-              ("M = 1, $\\gamma$ = 0.3", ["stair__tz0.3__M1__dnsF__s1"] + [f"stair__tz0.3-rise{r}__M1__{v}__s1" for r in (10, 20, 50)], [0, 10, 20, 50], "#6a4c93", "--"),
-              ("M = 0.7, $\\gamma$ = 1", [f"stair__tz1-rise{r}__M0.7__{v}__s1" for r in (10, 20, 40)], [10, 20, 40], "#c98a14", "-"),
-              ("M = 0.5, $\\gamma$ = 1", [f"stair__tz1-rise{r}__M0.5__{v}__s1" for r in (10, 20, 40)], [10, 20, 40], "#c98a14", "--")]
+    series = [("M = 1, $\\gamma$ = 0.1", [f"stair__tz0.1-rise{r}__M1__{v}__s1" for r in rises], rises, "#cc79a7", "-"),
+              ("M = 1, $\\gamma$ = 0.3", ["stair__tz0.3__M1__dnsF__s1"] + [f"stair__tz0.3-rise{r}__M1__{v}__s1" for r in (10, 20, 50)], [0, 10, 20, 50], "#cc79a7", "--"),
+              ("M = 0.7, $\\gamma$ = 1", [f"stair__tz1-rise{r}__M0.7__{v}__s1" for r in (10, 20, 40)], [10, 20, 40], "#e69f00", "-"),
+              ("M = 0.5, $\\gamma$ = 1", [f"stair__tz1-rise{r}__M0.5__{v}__s1" for r in (10, 20, 40)], [10, 20, 40], "#e69f00", "--")]
     for lab, nms, rs, c, ls in series:
         ax.plot(rs, [flat(_ld(n)) for n in nms], color=c, ls=ls, marker="o", ms=2.5, lw=1, label=lab)
     ax.axhline(base, color=INK, lw=0.6, ls=":"); ax.text(48, base + 2, "no feedback", fontsize=5.8, color=MUTED, ha="right", va="bottom")
     ax.set_xlabel("rise height r (m)"); ax.set_ylabel("base flatter than 1° (%)")
-    ax.set_title("Near-horizontal base", pad=4); ax.legend(fontsize=5.6, loc="center right")
+    ax.legend(fontsize=5.6, loc="center right")
     panel_label(ax, "c")
     for j, (nm, ttl) in enumerate([(f"stair__none__M1__{v}__s1", "No feedback, M = 1"),
                                    (f"stair__tz0.1-rise20__M1__{v}__s1", "r = 20 m, M = 1"),

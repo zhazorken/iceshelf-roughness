@@ -13,6 +13,12 @@ def psd_lines(Z, ds=DS):
         k, p = periodogram(r, fs=1 / ds, window="hann", detrend=False, nfft=160)
         K = k[1:]; P.append(p[1:])
     return K, np.array(P)
+def remove_mean_obs(Z):
+    """Dec 20, 2026: relief about the shelf-mean draft (median of the transects) before the spectrum."""
+    return Z - np.nanmedian(Z, 0)[None, :]
+def remove_mean_model(xs, Z, r):
+    """Dec 20, 2026: model relief about the run's mean draft zbar (same basis as remove_mean_obs)."""
+    return Z - np.interp(xs, r["x"], r["zbar"])[None, :]
 def band_rms(k, P, k0=KRMS[0], k1=KRMS[1]):
     s = (k >= k0) & (k <= k1); return np.sqrt(P[:, s].sum(1) * (k[1] - k[0]))
 def model_lines(r, x0=0.5e3, x1=39.5e3, every=250.0):

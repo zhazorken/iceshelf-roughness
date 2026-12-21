@@ -48,7 +48,8 @@ def sample(field, Hx, x40, n=20000, rng=None, aligned=False, xmin=5e3):
 
 def load_fields(pattern):
     recs = []; seen = set()
-    pats = [pattern] + ([pattern.replace("mac/results/", "results/")] if pattern.startswith("mac/") else [])
+    pattern = pattern.replace("mac/results/", "results_ed/").replace("results/", "results_ed/")   # current-code runs
+    pats = [pattern]
     files = [f for p in pats for f in sorted(glob.glob(p))]
     for f in files:
         b = os.path.basename(f)

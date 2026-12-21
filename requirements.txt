@@ -1,0 +1,10 @@
+numpy
+scipy
+matplotlib>=3.8
+pandas
+cmocean          # colour maps (figures.py)
+cmcrameri        # colour maps (figures.py, main_figs.py)
+netCDF4          # BedMachine extraction (extract_amundsen.py, extract_shelves.py)
+pyproj           # BedMachine coordinates (extract_shelves.py)
+pymupdf          # tools/font_audit.py
+imageio-ffmpeg   # Supplementary Video 1 if ffmpeg is not installed

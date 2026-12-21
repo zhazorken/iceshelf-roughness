@@ -26,21 +26,21 @@ df = pd.DataFrame([dict(**k, **m) for k, m in res]); df["law"] = df.law.astype(s
 for c, v in (("thc", 2.0), ("dTdz_frac", 0.0), ("beta", 0.0), ("Tfb", 0.0), ("M", 1.0)): df[c] = df[c].fillna(v) if c in df else v
 df = df[df.law != "sin23"]; df["a"] = df.law.astype(float)
 ax = fig.add_subplot(gs[2, 0])
-for (tf, lab, c) in ((0.0, "uniform thermal driving", "#c98a14"), (-0.5, "thermal driving halves over 500 m", "#1f5f99")):
+for (tf, lab, c) in ((0.0, "uniform thermal driving", "#e69f00"), (-0.5, "thermal driving halves over 500 m", "#0072b2")):
     s = df[(df.thc == 2.0) & (df.dTdz_frac == tf) & (df.beta == 0) & (df.Tfb == 0) & (df.M == 1.0)].groupby("a")
     ax.plot(s.h_1_3.mean().index, s.h_1_3.mean(), "o--", color=c, ms=3, lw=0.9)
     ax.plot(s.h_5_7.mean().index, s.h_5_7.mean(), "o-", color=c, ms=3, lw=1.2, label=lab)
 ax.set_xscale("log"); ax.set_xlabel("flat-ice melt / wall melt, $a$")
 from matplotlib.ticker import FixedLocator, FixedFormatter, NullLocator
-tk = [0.02, 0.05, 0.1, 0.2, 0.5]; ax.xaxis.set_major_locator(FixedLocator(tk)); ax.xaxis.set_major_formatter(FixedFormatter([f"{t:g}" for t in tk])); ax.xaxis.set_minor_locator(NullLocator()); ax.set_ylabel("median riser height (m)")
+tk = [0.02, 0.05, 0.1, 0.2, 0.5]; ax.xaxis.set_major_locator(FixedLocator(tk)); ax.xaxis.set_major_formatter(FixedFormatter([f"{t:g}" for t in tk])); ax.xaxis.set_minor_locator(NullLocator()); ax.set_ylabel("median wall height (m)")
 ax.plot([], [], "k--", lw=0.9, label="1 to 3 km"); ax.plot([], [], "k-", lw=1.2, label="5 to 7 km")
-ax.legend(fontsize=5.8, loc="upper right"); ax.set_title("Steps grow only when $a\\lesssim0.05$", pad=4); panel_label(ax, "e")
+ax.legend(fontsize=5.8, loc="upper right"); panel_label(ax, "e")
 ax = fig.add_subplot(gs[2, 1])
 s = df[(df.Tfb == 0) & (df.dTdz_frac == 0) & (df.M == 1.0) & (df.thc == 2.0)]
-for a, c in ((0.05, "#6a4c93"), (0.1, "#2a9d8f")):
+for a, c in ((0.05, "#cc79a7"), (0.1, "#56b4e9")):
     q = s[s.a == a].groupby("beta")[["h_1_3", "h_5_7"]].mean()
     ax.plot(q.index, q.h_5_7, "o-", color=c, ms=3, lw=1.2, label=f"a = {a:g}, 5 to 7 km")
     ax.plot(q.index, q.h_1_3, "o--", color=c, ms=3, lw=0.9, label=f"a = {a:g}, 1 to 3 km")
-ax.set_xlabel("riser melt $\\propto h^{\\beta}$, exponent $\\beta$"); ax.set_ylabel("median riser height (m)")
-ax.legend(fontsize=5.6, loc="upper left"); ax.set_title("Taller-faster risers coarsen", pad=4); panel_label(ax, "f")
+ax.set_xlabel("exponent $\\beta$ in wall melt ~ $h^{\\beta}$"); ax.set_ylabel("median wall height (m)")
+ax.legend(fontsize=5.6, loc="upper left"); panel_label(ax, "f")
 save(fig, "FigS16_staircase_mechanism")

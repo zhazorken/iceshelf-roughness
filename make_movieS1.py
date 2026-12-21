@@ -7,12 +7,19 @@ from matplotlib.colors import LogNorm, Normalize
 import shelfmelt as sm
 from figures import hillshade, DIV, INK
 
-SHELF = [("shear", "Shear melt", "#1f5f99"), ("conv", "sin$^{2/3}\\theta$ convection", "#d1495b"), ("pond", "sin$^{2/3}\\theta$ + meltwater ponds (3% retained), 40-150 m crevasses", "#8c2d6b")]
-FLANK = [("terr", "All melt mechanisms: DNS law, weak currents ($u_{*a}$ = 0.3 mm/s), boundary-layer stability, pooling", "#2a6f4e"),
-         ("saw", "As above without pooling: scalloped", "#6a4c93"),
-         ("smo", "As above with stronger currents ($u_{*a}$ = 1 mm/s): smooth", "#c98a14")]
+import figures as _F                                            # names and Okabe-Ito colours as in the paper (Fig. 1)
+SHELF = [("shear", "(a) Shear melt", _F.COL["shear"]), ("conv", "(b) sin$^{2/3}$ convection", _F.COL["conv"]),
+         ("pond", "(c) sin$^{2/3}$, 3% of meltwater retained, 40\u2013150 m crevasses", _F.COL["convP"])]
+FLANK = [("terr", "(d, e) All mechanisms: convective-shear melt, weak currents ($u_{*a}$ = 0.3 mm s$^{-1}$), stability closure, pooling", _F.INK),
+         ("saw", "(f, g) As (d, e) without pooling: recesses", _F.INK),
+         ("smo", "(h, i) As (d, e) with $u_{*a}$ = 1 mm s$^{-1}$: smooth", _F.INK)]
 FLANK = [c for c in FLANK if os.path.exists(f"results_coarse/movie_{c[0]}.pkl")]
-R = {c: pickle.load(open(f"results_coarse/movie_{c}.pkl", "rb")) for c, _, _ in SHELF + FLANK}
+MOVIE_FILE = {"pond": "results_coarse/mix_convA03show.pkl"}     # the Fig. 1c run stores its own snapshots
+R = {c: pickle.load(open(MOVIE_FILE.get(c, f"results_coarse/movie_{c}.pkl"), "rb")) for c, _, _ in SHELF + FLANK}
+try:                                                             # ffmpeg from the imageio-ffmpeg wheel if not on PATH
+    import imageio_ffmpeg; matplotlib.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
+except ImportError:
+    pass
 VL = 50.0; NORM = LogNorm(0.3, 100)
 
 def grid(r):
@@ -45,7 +52,7 @@ for k, (c, lab, col) in enumerate(SHELF):
         y -= h40 + (0.12 if (k or f == "m") else 0)
         ax = fig.add_axes([L, y / H, Rt - L, h40 / H]); setup(ax, c, f, ext); ax.set_yticks([0, 3, 6])
         ax.text(0.005, 0.93, f"{lab}: {'relief' if f == 'z' else 'melt rate'}", transform=ax.transAxes, fontsize=8,
-                fontweight="semibold", va="top", color=col, bbox=box)
+                va="top", color=col, bbox=box)
         if (k, f) == (len(SHELF) - 1, "m"): ax.set_xlabel("distance from grounding line (km), 40 km shelf, ice speed 1000 m/yr", fontsize=8)
         else: ax.set_xticklabels([])
 y -= 0.75
@@ -55,7 +62,7 @@ for j, (c, lab, col) in enumerate(FLANK):
     for i_, f in enumerate(("z", "m")):
         ax = fig.add_axes([L + i_ * (wp + gap / W), y / H, wp, h8 / H]); setup(ax, c, f, ext); ax.set_yticks([0, 1, 2, 3])
         if i_: ax.set_yticklabels([])
-        else: ax.text(0, 1.04, lab, transform=ax.transAxes, fontsize=8, fontweight="semibold", color=col, va="bottom")
+        else: ax.text(0, 1.04, lab, transform=ax.transAxes, fontsize=8, color=col, va="bottom")
         ax.text(0.01, 0.93, "relief" if f == "z" else "melt rate", transform=ax.transAxes, fontsize=7.5, va="top", color=INK, bbox=box)
         if j == len(FLANK) - 1: ax.set_xlabel("along-flow distance (km), 4° base, ice speed 200 m/yr", fontsize=8)
         else: ax.set_xticklabels([])
@@ -64,8 +71,8 @@ fig.colorbar(cm.ScalarMappable(Normalize(-VL, VL), DIV), cax=c1).set_label("reli
 c2 = fig.add_axes([Rt + 0.02, (y + 0.2) / H, 0.012, 1.8 * h40 / H])
 fig.colorbar(cm.ScalarMappable(NORM, "magma"), cax=c2).set_label("melt rate (m/yr)", fontsize=8)
 for cc in (c1, c2): cc.tick_params(labelsize=7)
-ttl = fig.text(L, (H - 0.35) / H, "", fontsize=12, fontweight="semibold")
-fig.text(L, (H - 0.6) / H, "Red: base melted upward into the ice. Relief: 2-km along-flow mean removed (40 km shelf), plane fit removed (4° base).",
+ttl = fig.text(L, (H - 0.35) / H, "", fontsize=12)
+fig.text(L, (H - 0.6) / H, "Panel letters as in Fig. 1. Red: base melted upward. Relief: 2 km along-flow mean removed (40 km shelf); plane fitted along flow removed (4\u00b0 base).",
          fontsize=8, color="#555555")
 
 def draw(i):
@@ -74,7 +81,7 @@ def draw(i):
             z, dx = relief(c, i); im.set_data(hillshade(z, dx, VL))
         else:
             im.set_data(np.maximum(R[c]["snap_melt"][i], 0.05))
-    ttl.set_text(f"Movie S1.   t = {R['shear']['snap_t'][i]:4.1f} yr")
+    ttl.set_text(f"Supplementary Video 1.   t = {R['shear']['snap_t'][i]:4.1f} yr")
     return list(ims.values())
 if not os.environ.get("FRAME_ONLY"):
   ani = animation.FuncAnimation(fig, draw, frames=nt, blit=False)

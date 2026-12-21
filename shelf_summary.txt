@@ -1,0 +1,9 @@
+shelf                        sector                  T_GL     U  BedMachine     model shear       model all
+  (rms relief at 2 to 20 km along flow, m; model: mean and range of two seeds)
+Pine Island                  Amundsen, warm           1.2  3500        30.9       5.4 (5-6)       8.0 (7-8)
+Dotson                       Amundsen, warm           0.7   500         6.5      9.3 (9-10)    30.7 (29-33)
+Thwaites                     Amundsen, warm           1.0  2000        58.5       6.0 (5-6)    12.7 (12-13)
+Totten                       Sabrina Coast, warm      0.0   800        25.9       7.9 (7-8)    30.0 (28-32)
+Larsen C                     Peninsula, cold-water   -1.8   600         7.8       5.1 (5-6)       7.2 (7-8)
+Ross (Byrd Glacier)          Ross, cold              -1.9   800        35.3       5.4 (5-6)       8.3 (8-9)
+Ronne (Rutford Ice Stream)   Weddell, cold           -1.9   400        15.6       8.0 (7-9)    21.0 (19-23)

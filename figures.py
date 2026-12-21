@@ -1,5 +1,5 @@
 """Main and SI figures. Usage: python figures.py [results_dir ...]  -> figs/*.png, figs/*.pdf"""
-import os, sys, glob, pickle
+import os, sys, glob, pickle, re
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -13,31 +13,115 @@ import experiments as ex
 import cmocean
 
 OUT = "figs"; os.makedirs(OUT, exist_ok=True)
+# One typeface for all text, maths included. Nature artwork guide: Helvetica or Arial, 5 to 7 pt,
+# 8 pt bold upright panel letters. FONT switches every figure at once.
+FONT = "Arial"
 plt.rcParams.update({
-    "font.family": "Inter", "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
-    "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 6.5,
+    "font.family": FONT, "font.size": 6.5, "axes.titlesize": 6.5, "axes.labelsize": 6.5,
+    "xtick.labelsize": 6, "ytick.labelsize": 6, "legend.fontsize": 6,
+    # maths in STIX Sans (Arial's font metrics put matplotlib super/subscripts too high); italic variables
+    "mathtext.fontset": "stixsans", "mathtext.default": "it",
     "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
     "xtick.major.size": 2.5, "ytick.major.size": 2.5, "axes.spines.top": False,
     "axes.spines.right": False, "axes.edgecolor": "#333333", "axes.labelcolor": "#222222",
     "xtick.color": "#333333", "ytick.color": "#333333", "savefig.dpi": 300,
-    "axes.titleweight": "semibold", "axes.titlelocation": "left", "legend.frameon": False,
+    "axes.titleweight": "normal", "axes.titlelocation": "left", "legend.frameon": False,
     "figure.dpi": 150, "pdf.fonttype": 42,
 })
+# superscripts/subscripts at 0.85 (not 0.7) of the base size, so exponents such as m yr$^{-1}$ and 10$^{3}$ stay
+# legible at 5 to 6 pt (module-level constant, read at render time)
+import matplotlib._mathtext as _mt
+_mt.SHRINK_FACTOR = 0.8
+# Nature print limits: 180 mm wide, at most 170 mm tall (double column); text at least 5 pt after scaling
+PRINT_W, PRINT_H, MIN_PT, MAX_PT, LETTER_PT = 180 / 25.4, 170 / 25.4, 5.0, 7.0, 8.0
+COL1_W = 88 / 25.4          # single column
 INK, MUTED, GRID = "#222222", "#6b6b6b", "#e6e6e6"
-# validated categorical palette (fixed order; gold carries direct labels)
-COL = {"dnsQ": "#e07b00", "plume": "#7a7a2a", "plumeF": "#4d4d1a", "shear": "#1f5f99", "conv": "#d1495b", "dns": "#c98a14", "dnsF": "#6a4c93",
-       "convP": "#2a9d8f", "theta": "#a8572a", "mixed": "#d1495b", "convF": "#6a4c93", "shearF": "#1f5f99"}
-NAME = {"plume": "Plume law", "plumeF": "Plume law + flat stratification", "shear": "Shear", "conv": "Convection (sin$^{2/3}\\theta$)", "dns": "DNS law (convective-shear), tidal $u_*$", "dnsQ": "DNS law, quiet water",
-        "dnsF": "DNS law + flat stratification", "convP": "Convection + closed-basin pooling",
-        "theta": "DNS convection only ($u_*=0$)", "mixed": "Shear + convection",
-        "convF": "sin$^{2/3}$ + flat stratification", "shearF": "Shear + flat stratification"}
+# ONE palette for every figure: Okabe-Ito colours (colour-blind safe; Nature figure guide). Melt families:
+# shear blue, convective-shear orange, sin^(2/3) convection vermillion (convective term: darker vermillion),
+# plume-driven bluish green, + flat stratification reddish purple, + pooling / ponds sky blue.
+# Regimes: terraces bluish green, sawtooth reddish purple, smooth grey. Ordered quantities use ramp().
+OI = dict(black="#000000", orange="#e69f00", sky="#56b4e9", green="#009e73", yellow="#f0e442", blue="#0072b2",
+          vermillion="#d55e00", purple="#cc79a7")
+COL = {"shear": OI["blue"], "dns": OI["orange"], "dnsQ": OI["orange"], "conv": OI["vermillion"], "theta": "#8f3e00",
+       "mixed": OI["vermillion"], "plume": OI["green"],
+       "shearF": OI["purple"], "dnsF": OI["purple"], "convF": OI["purple"], "plumeF": OI["purple"],
+       "convP": OI["sky"], "dnsP": OI["sky"], "convA": OI["sky"], "shearA": OI["sky"], "plumeA": OI["sky"],
+       "dnsA": OI["sky"], "pond": OI["sky"], "terr": OI["green"], "off": "#9a9a9a"}
+REGIME_COL = {"terraces": OI["green"], "sawtooth": OI["purple"], "smooth": "#8f8f8f"}
+NAME = {"shear": "Shear melt", "dns": "Convective-shear, tidal $u_*$", "dnsQ": "Convective-shear, quiet water",
+        "conv": "sin$^{2/3}$ convection", "theta": "Convective term only ($u_*=0$)", "mixed": "Shear + sin$^{2/3}$ convection",
+        "plume": "Plume-driven melt", "shearF": "Shear + flat stratification", "dnsF": "Convective-shear + flat stratification",
+        "convF": "sin$^{2/3}$ + flat stratification", "plumeF": "Plume-driven + flat stratification",
+        "convP": "sin$^{2/3}$ + pooling", "dnsP": "Convective-shear, quiet + pooling",
+        "convA": "sin$^{2/3}$ + aging ponds", "shearA": "Shear + aging ponds", "plumeA": "Plume-driven + aging ponds",
+        "dnsA": "Convective-shear + aging ponds", "terr": "All melt mechanisms", "off": "Offset-linear fit"}
+SHORT = {"shear": "Shear", "dns": "Conv.-shear, tidal", "dnsQ": "Conv.-shear, quiet", "conv": "sin$^{2/3}$",
+         "theta": "Conv. term only", "mixed": "Shear + sin$^{2/3}$", "plume": "Plume-driven",
+         "shearF": "Shear + flat strat.", "dnsF": "Conv.-shear + flat strat.", "convF": "sin$^{2/3}$ + flat strat.",
+         "plumeF": "Plume + flat strat.", "convP": "sin$^{2/3}$ + pooling", "dnsP": "Conv.-shear + pooling",
+         "convA": "sin$^{2/3}$ + aging ponds", "shearA": "Shear + aging ponds", "plumeA": "Plume + aging ponds",
+         "dnsA": "Conv.-shear + aging ponds", "terr": "All mechanisms", "off": "Offset-linear fit"}
+
+def ramp(n, lo=0.15, hi=0.8):
+    """n colours from a perceptually uniform sequential map (batlow), for ordered quantities such as u*,
+    slope or crevasse height, so they never borrow a melt-process colour."""
+    return [cmc.batlow(v) for v in np.linspace(lo, hi, n)]
 DIV = cmc.vik
 LIGHT = LightSource(azdeg=315, altdeg=40)
 
 def panel_label(ax, s, x=-0.02, y=1.02, **kw):
-    ax.text(x, y, s, transform=ax.transAxes, fontsize=9, fontweight="bold", va="bottom", ha="right", **kw)
+    ax.text(x, y, s, transform=ax.transAxes, fontsize=8, fontweight="bold", va="bottom", ha="right", **kw)
+
+
+def is_letter(t):
+    """Panel letter: a single bold lowercase letter."""
+    w = t.get_fontweight()
+    return re.fullmatch(r"[a-n]", t.get_text().strip() or "") is not None and (w == "bold" or (isinstance(w, int) and w >= 600))
+
+def print_scale(fig):
+    """Factor by which the saved (tight) figure is scaled to fit 180 x 170 mm."""
+    fig.canvas.draw(); bb = fig.get_tightbbox(fig.canvas.get_renderer())
+    w = COL1_W if bb.width <= 120 / 25.4 else PRINT_W          # narrow figures print at one column width
+    return min(w / bb.width, PRINT_H / bb.height)
+
+
+def enforce_min_font(fig, min_pt=MIN_PT):
+    """Raise every text (labels, ticks, annotations, legends, colorbars) to min_pt at print size. Returns the count."""
+    from matplotlib.text import Text
+    s = print_scale(fig); n = 0
+    # superscripts and subscripts are drawn at 0.8 of the base size (see _mt.SHRINK_FACTOR above)
+    has_math = lambda t: "$" in t.get_text() and ("^" in t.get_text() or "_" in t.get_text())
+    min_of = lambda t: (min_pt + 0.1) / (0.78 if has_math(t) else 1.0)
+    small = lambda t: t.get_text().strip() and t.get_fontsize() * s < min_of(t) - 1e-3
+    ticks = set()
+    for ax in fig.get_axes():           # tick labels are regenerated at save time, so go through tick_params
+        for which, axis in (("x", ax.xaxis), ("y", ax.yaxis)) + ((("z", ax.zaxis),) if hasattr(ax, "zaxis") else ()):
+            for major in (True, False):
+                labs = axis.get_majorticklabels() if major else axis.get_minorticklabels()
+                ticks.update(map(id, labs))
+                bad = [t for t in labs if small(t)]
+                if bad:
+                    kw = dict(labelsize=max(min_of(t) for t in bad) / s + 0.05, which="major" if major else "minor")
+                    (ax.tick_params(axis=which, **kw) if which != "z" else ax.zaxis.set_tick_params(**kw)); n += 1
+    for t in fig.findobj(Text):
+        if id(t) in ticks or not t.get_visible(): continue
+        if is_letter(t):
+            t.set_fontsize(LETTER_PT / s); continue
+        if small(t):
+            t.set_fontsize(min_of(t) / s + 0.05); n += 1
+        elif t.get_text().strip() and t.get_fontsize() * s > MAX_PT + 0.02:
+            t.set_fontsize(MAX_PT / s); n += 1
+    for ax in fig.get_axes():           # tick labels above 7 pt (figures printed larger than drawn)
+        for which, axis in (("x", ax.xaxis), ("y", ax.yaxis)):
+            labs = [t for t in axis.get_majorticklabels() if t.get_text().strip()]
+            if labs and max(t.get_fontsize() for t in labs) * s > MAX_PT + 0.02:
+                ax.tick_params(axis=which, labelsize=MAX_PT / s); n += 1
+    return n
+
 
 def save(fig, name):
+    n = enforce_min_font(fig)
+    if n: print(f"  {name}: {n} labels set to {MIN_PT:g} to {MAX_PT:g} pt at print size (scale {print_scale(fig):.2f})")
     fig.savefig(f"{OUT}/{name}.png", bbox_inches="tight"); fig.savefig(f"{OUT}/{name}.pdf", bbox_inches="tight")
     plt.close(fig); print("wrote", name)
 
@@ -123,7 +207,7 @@ def fig1(R):
     ax.axhline(0, color="#7aa6c2", lw=0.6, ls=(0, (3, 2)))
     ax.annotate("", xy=(30, 190), xytext=(20, 190), arrowprops=dict(arrowstyle="->", lw=0.8, color=INK))
     ax.text(19, 190, "ice flow, $U$ ", ha="right", va="center", fontsize=6.5)
-    ax.annotate("grounding line", xy=(0.2, -880), xytext=(3, -700), fontsize=6.3, color=INK,
+    ax.annotate("grounding line", xy=(0.3, -895), xytext=(7, -975), fontsize=6.3, color=INK, va="bottom",
                 arrowprops=dict(arrowstyle="-", lw=0.6, color=INK))
     ax.text(25, -250, "ice shelf", fontsize=7, color=MUTED, ha="center")
     ax.set_xlim(0, 40); ax.set_ylim(-1000, 250)
@@ -131,7 +215,6 @@ def fig1(R):
     cb = fig.colorbar(pc, ax=ax, orientation="horizontal", fraction=0.05, pad=0.22, aspect=30)
     cb.set_label("ocean temperature (°C)", fontsize=6.5); cb.ax.tick_params(labelsize=6)
     panel_label(ax, "a", x=-0.12)
-    ax.set_title("Idealized 40-km shelf, linear $T(z)$", fontsize=7.5)
 
     # b: slope laws
     ax = fig.add_subplot(gs[:, 1])
@@ -142,18 +225,18 @@ def fig1(R):
         xl = {"sin23": 55, "theta": 52, "dns": 2}[law]
         yl = sm.slope_factor(np.sin(np.deg2rad([xl])), dict(q, conv_law=law))[0]
         dy = {"sin23": -0.1, "theta": -0.09, "dns": 0.1}[law]
-        ax.text(12, 0.9, lab, color=c, fontsize=6.5, fontweight="semibold", ha="left")
+        ax.text(22, 0.80, lab, color=c, fontsize=6.5, ha="left")
     for r_, ls_ in ((0.0, "-"), (0.2, "--"), (0.5, ":")):
         ax.plot(th, np.maximum(th / 90.0, r_), color=COL["dns"], lw=1.4, ls=ls_)
         if r_: ax.text(52 if r_ == 0.5 else 30, r_ + 0.02, f"$u_*/u_c$ = {r_:g}", fontsize=5.6, color=COL["dns"], ha="left", va="bottom")
-    ax.text(40, 0.08, "DNS law: max of\n$\\theta$-convection, shear", color=COL["dns"], fontsize=6.3, fontweight="semibold")
+    ax.text(46, 0.05, "convective-shear\nmax($\\theta$/90°, $u_*/u_c$)", color=COL["dns"], fontsize=6.3)
 
     ax.axvspan(0.3, 4, color="#dddddd", alpha=0.6, lw=0)
     ax.annotate("shelf slopes", xy=(2, 0.12), xytext=(8, 1.02), fontsize=6, color=MUTED,
                 arrowprops=dict(arrowstyle="-", lw=0.5, color=MUTED))
     ax.set_xlim(0, 90); ax.set_ylim(0, 1.08); ax.set_xticks([0, 30, 60, 90])
     ax.set_xlabel("interface slope θ (°)"); ax.set_ylabel("melt / quiescent vertical-wall melt")
-    ax.set_title("Slope laws", fontsize=7.5); panel_label(ax, "b", x=-0.2)
+    panel_label(ax, "b", x=-0.2)
 
     # c, d: grounding-line seeding and u*
     ax = fig.add_subplot(gs[0, 2])
@@ -161,7 +244,6 @@ def fig1(R):
     sd = sm.Seeder(yy, q); zf = sd.prefill(xx[:300])
     ax.pcolormesh(xx[:300] / 1e3, yy / 1e3, zf, cmap=DIV, vmin=-40, vmax=40, shading="auto", rasterized=True)
     ax.set_ylabel("y (km)"); ax.set_aspect("equal")
-    ax.set_title("GL seeding: crevasses + noise", fontsize=7.5)
     ax.text(6.1, 2, "40 m\ncrevasses", fontsize=5.8, color=MUTED, va="center"); panel_label(ax, "c", x=-0.2)
     ax = fig.add_subplot(gs[1, 2])
     ax.plot(x / 1e3, ustar * 1e3, color=COL["shear"], lw=1.2)
@@ -171,7 +253,6 @@ def fig1(R):
     dT = sm.thermal_driving(zbar, p)
     ax.set_xlabel("distance from GL (km)"); ax.set_ylabel("$u_*$ (mm s$^{-1}$)")
     ax.text(38, 0.6, f"ΔT at base: {dT[0]:.1f} → {dT[-1]:.1f} °C", ha="right", fontsize=5.8, color=MUTED)
-    ax.set_title("Friction velocity", fontsize=7.5)
     ax.set_ylim(0, 4.5); ax.set_xlim(0, 40); panel_label(ax, "d", x=-0.2)
     save(fig, "Fig1_setup")
 
@@ -194,7 +275,7 @@ def fig2(R):
         ax.set_yticks([0, 3, 6]); ax.tick_params(length=2)
         if i < len(order) - 1: ax.set_xticklabels([])
         ax.spines[:].set_visible(False)
-        ax.text(0.006, 0.9, NAME[v], transform=ax.transAxes, fontsize=7, fontweight="semibold", va="top",
+        ax.text(0.006, 0.9, NAME[v], transform=ax.transAxes, fontsize=7, va="top",
                 color=INK, bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="none", alpha=0.85))
         ax.text(0.994, 0.9, f"G = {r['G']:.2f}   $H_{{min}}/H$ = {r['Hmin']:.2f}", transform=ax.transAxes,
                 fontsize=6.5, va="top", ha="right", color=INK,
@@ -244,9 +325,8 @@ def fig3(R):
     for a in labs:
         rs = sel(R, "contrast", a); C.append(np.mean([r["C"] for r in rs])); m = ms(rs, "G")
         Gm.append(m[0]); Gl.append(m[2]); Gh.append(m[3])
-    ax.axhspan(1, 10, color="#fbe9e7", lw=0); ax.axhspan(0.3, 1, color="#e7eff7", lw=0)
-    ax.text(1.06, 4.0, "roughening", color="#b03a2e", fontsize=6.5, fontweight="semibold")
-    ax.text(1.06, 0.45, "smoothing", color="#1f5f99", fontsize=6.5, fontweight="semibold")
+    ax.text(1.06, 4.0, "roughening", color="#d55e00", fontsize=6.5)
+    ax.text(1.06, 0.45, "smoothing", color="#0072b2", fontsize=6.5)
     if C:
         o = np.argsort(C); C, Gm, Gl, Gh = (np.array(a)[o] for a in (C, Gm, Gl, Gh))
         ax.fill_between(C, Gl, Gh, color="#999999", alpha=0.25, lw=0)
@@ -268,7 +348,7 @@ def fig3(R):
             ax.annotate("", xy=pts[v], xytext=pts[base], arrowprops=dict(arrowstyle="-|>", lw=0.9, color=COL[v],
                                                                           shrinkA=4, shrinkB=4))
             ax.annotate("+ flat strat." if v == "dnsF" else "+ pooling", pts[v], textcoords="offset points",
-                        xytext=(5, -3 if v == "dnsF" else -9), fontsize=6.3, color=COL[v], fontweight="semibold")
+                        xytext=(5, -3 if v == "dnsF" else -9), fontsize=6.3, color=COL[v])
     ax.axhline(1, color=INK, lw=0.6)
     ax.set_xscale("log"); ax.set_yscale("log"); ax.set_ylim(0.3, 10); ax.set_xlim(0.9, 150)
     ax.set_yticks([0.3, 0.5, 1, 2, 5, 10]); ax.set_yticklabels(["0.3", "0.5", "1", "2", "5", "10"])
@@ -284,8 +364,8 @@ def fig3(R):
         A = np.array([gaussian_filter1d(r["rms"], 3) for r in rs]); xs = rs[0]["x"] / 1e3
         ax.fill_between(xs, A.mean(0) - A.std(0), A.mean(0) + A.std(0), color=COL[v], alpha=0.18, lw=0)
         ax.plot(xs, A.mean(0), color=COL[v], lw=1.1)
-        ax.text(40.5, A.mean(0)[-40:].mean(), {"shear": "shear", "dns": "DNS", "conv": "sin$^{2/3}$",
-                "dnsF": "DNS + flat", "convP": "pooling"}[v], color=COL[v], fontsize=6.2, va="center",
+        ax.text(40.5, A.mean(0)[-40:].mean(), {"shear": "shear", "dns": "conv.-shear", "conv": "sin$^{2/3}$",
+                "dnsF": "conv.-shear + flat", "convP": "pooling"}[v], color=COL[v], fontsize=6.2, va="center",
                 fontweight="semibold")
     ax.set_xlim(0, 40); ax.set_ylim(bottom=0); ax.grid(axis="y", color=GRID, lw=0.5)
     ax.set_xlabel("distance from grounding line (km)"); ax.set_ylabel("rms roughness, < 2 km scales (m)")
@@ -324,7 +404,7 @@ def tornado(ax, R, v, key, title, xl):
     rows.sort(key=lambda t: t[2])
     for i, (g, ds, _) in enumerate(rows):
         lo, hi = ds[0], ds[-1]
-        for (lab, d), c in ((lo, "#7fa7c9"), (hi, "#c0392b")):
+        for (lab, d), c in ((lo, "#56b4e9"), (hi, "#d55e00")):
             ax.barh(i, d, left=b0, height=0.62, color=c, alpha=0.85, lw=0)
             ax.text(b0 + d + (0.004 if d >= 0 else -0.004) * (abs(b0) + 1) * (5 if key == "G" else 1), i, lab,
                     va="center", ha="left" if d >= 0 else "right", fontsize=5.6, color=MUTED)
@@ -346,14 +426,13 @@ def fig4(R):
         ax.plot(vals.mean(), k, "D" if v in ("dnsF", "convP") else "o", ms=5.5, color=COL[v], mec="white", mew=0.6)
         k += 1
     ax.set_yticks(range(k)); ax.set_yticklabels(
-        [{"convP": "Pooling", "shear": "Shear", "dns": "DNS law", "conv": "sin$^{2/3}$", "theta": "θ law",
-          "dnsF": "DNS + flat strat."}[v] for v in order if sel(R, "ens", "base", v)], fontsize=6.5)
+        [{"convP": "Pooling", "shear": "Shear", "dns": "Convective-shear", "conv": "sin$^{2/3}$", "theta": "θ law",
+          "dnsF": "Conv.-shear + flat strat."}[v] for v in order if sel(R, "ens", "base", v)], fontsize=6.5)
     ax.set_xlabel("thinnest ice, $H_{min}/H$"); ax.invert_xaxis(); ax.grid(axis="x", color=GRID, lw=0.5)
-    ax.axvspan(0.0, 0.7, color="#fbe9e7", lw=0, zorder=0)
     ax.set_xlim(1.0, min(0.45, ax.get_xlim()[1])); ax.set_title("Thinnest points (4 seeds)", fontsize=7.5)
     ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
     panel_label(ax, "a", x=-0.05)
-    ax = fig.add_subplot(gs[1]); tornado(ax, R, "dnsF", "Hmin", "What thins it most? (DNS + flat)",
+    ax = fig.add_subplot(gs[1]); tornado(ax, R, "dnsF", "Hmin", "What thins it most? (conv.-shear + flat)",
                                          "$H_{min}/H$ (baseline line)")
     panel_label(ax, "b", x=-0.05)
     ax = fig.add_subplot(gs[2]); tornado(ax, R, "dnsF", "G", "What roughens it most?", "roughness gain $G$")
@@ -384,7 +463,7 @@ def figS_resolution(R):
         ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         ax.set_xlabel("grid spacing Δx (m)"); ax.set_ylabel(yl); ax.invert_xaxis(); panel_label(ax, l, x=-0.2)
     axs[0].legend(fontsize=5.8, loc="upper center", bbox_to_anchor=(1.9, -0.32), ncol=4)
-    fig.suptitle("S1. Resolution sensitivity (20 × 1 km domain; slope smoothing fixed at 40 m unless noted)",
+    fig.suptitle("Resolution sensitivity (20 × 1 km domain; slope smoothing fixed at 40 m unless noted)",
                  fontsize=7.5, x=0.02, ha="left", y=1.04)
     save(fig, "FigS1_resolution")
 
@@ -414,7 +493,7 @@ def figS_ens(R):
         ax.grid(color=GRID, lw=0.4)
     for ax in axs[-1]: ax.set_xlabel("km from GL")
     for ax in axs[:, 0]: ax.set_ylabel("rms (m)")
-    fig.suptitle("S3. Seed ensembles: rms roughness for every physics variant", fontsize=7.5, x=0.02, ha="left")
+    fig.suptitle("Seed ensembles: rms roughness for every physics variant", fontsize=7.5, x=0.02, ha="left")
     save(fig, "FigS3_ensembles")
 
 def figS_channels(R):
@@ -422,13 +501,14 @@ def figS_channels(R):
     for ax, ang in zip(axs, ["0", "30"]):
         for v in ["shear", "conv", "dnsF"]:
             rs = sel(R, "channels", ang, v)
-            for k, r in enumerate(rs):
-                ax.plot(r["x"] / 1e3, gaussian_filter1d(r["chan"], 5), color=COL[v], lw=0.9,
-                        label=NAME[v] if k == 0 else None)
+            if not rs: continue
+            A = np.array([gaussian_filter1d(r["chan"], 8) for r in rs])        # mean of the seeds, range shaded
+            ax.fill_between(rs[0]["x"] / 1e3, A.min(0), A.max(0), color=COL[v], alpha=0.18, lw=0)
+            ax.plot(rs[0]["x"] / 1e3, np.exp(np.log(A).mean(0)), color=COL[v], lw=1.2, label=NAME[v])
         ax.axhline(1, color=INK, lw=0.5); ax.set_yscale("log"); ax.set_xlabel("km from GL")
-        ax.set_title(f"channels at {ang}° to flow (10 m, 1 km wavelength)", fontsize=7)
+        ax.set_title(f"{ang}° to flow", fontsize=6.5)
     axs[0].set_ylabel("channel amplitude / seeded"); axs[0].legend(fontsize=6, loc="upper center", bbox_to_anchor=(1.1, -0.28), ncol=3)
-    fig.suptitle("S4. GL-seeded channels: preserved by shear, scrambled by sin$^{2/3}$ convection, oblique ones grow with flat stratification", fontsize=7.5, x=0.02,
+    fig.suptitle("", fontsize=7.5, x=0.02,
                  ha="left", y=1.05)
     save(fig, "FigS4_channels")
 
@@ -440,12 +520,13 @@ def figS_profiles(R, group, fname, title):
         if b: ax.plot(b[0]["x"] / 1e3, gaussian_filter1d(np.mean([r["rms"] for r in b], 0), 3), color="#aaaaaa",
                       lw=1.6, label="baseline")
         labs = sorted({r["label"] for r in rs}, key=float)
-        cols = cmc.batlow(np.linspace(0.15, 0.85, max(len(labs), 1)))
+        cols = plt.get_cmap("Blues")(np.linspace(0.4, 0.95, max(len(labs), 1)))      # low (light) to high (dark)
         for lab, c in zip(labs, cols):
             A = np.mean([r["rms"] for r in rs if r["label"] == lab], 0)
             txt = f"10$^{{{int(np.log10(float(lab)))}}}$" if float(lab) >= 1e5 else lab
             ax.plot(rs[0]["x"] / 1e3, gaussian_filter1d(A, 3), color=c, lw=1.1, label=txt)
-        ax.set_title(NAME[v], fontsize=7); ax.set_xlabel("km from GL"); ax.legend(fontsize=5.8)
+        ax.set_title(NAME[v], fontsize=7); ax.set_xlabel("km from GL")
+        if ax is axs[0]: ax.legend(fontsize=5.8, loc="upper left", frameon=False)
     axs[0].set_ylabel("rms roughness (m)")
     fig.suptitle(title, fontsize=7.5, x=0.02, ha="left", y=1.05)
     save(fig, fname)
@@ -473,8 +554,8 @@ def figS_strat(R):
             ax.set_xticks([p[0] for p in pts])
             if c == 0: ax.set_ylabel(yl)
             if k == 1: ax.set_xlabel(xl)
-        axs[0, c].set_title({"dnsF": "DNS law + flat strat.", "convP": "sin$^{2/3}$ + ponds"}[v], fontsize=7)
-    fig.suptitle("S7. Stratification parameters (open circle = baseline)", fontsize=7.5, x=0.02, ha="left", y=1.0)
+        axs[0, c].set_title({"dnsF": "Convective-shear + flat strat.", "convP": "sin$^{2/3}$ + ponds"}[v], fontsize=7)
+    fig.suptitle("Stratification parameters (open circle = baseline)", fontsize=7.5, x=0.02, ha="left", y=1.0)
     save(fig, "FigS7_stratification")
 
 def figS_snaps(R):
@@ -488,7 +569,7 @@ def figS_snaps(R):
         ax.text(0.005, 0.85, f"t = {t[i]:.0f} yr", transform=ax.transAxes, fontsize=6.5,
                 bbox=dict(fc="white", ec="none", alpha=0.85, pad=1)); ax.set_yticks([])
     axs[-1].set_xlabel("km from GL")
-    fig.suptitle("S8. Evolution of the sin^(2/3) showcase run", fontsize=7.5, x=0.02, ha="left")
+    fig.suptitle("Evolution of the sin^(2/3) showcase run", fontsize=7.5, x=0.02, ha="left")
     save(fig, "FigS8_evolution")
 
 if __name__ == "__main__":
@@ -530,27 +611,27 @@ def figS_terrace(R):
                 label=f"{MF.SHORT[v]}, M = {lab}")
     ax.set_xlabel("km from GL"); ax.set_ylabel("draft (m, offset)"); ax.legend(fontsize=5.6)
     for a, l in zip(axs, "abc"): panel_label(a, l, x=-0.2)
-    fig.suptitle("S9. Steps on a uniform 4° base need melt-dominated thinning and stratified flats", fontsize=7.5,
+    fig.suptitle("Steps on a uniform 4° base need melt-dominated thinning and stratified flats", fontsize=7.5,
                  x=0.02, ha="left", y=1.06)
     save(fig, "FigS9_terraces")
 
 def figS_v3(R):
     """S10 aging ponds, S11 slope-smoothing scale at 5 m, S12 GL slope with fixed endpoints."""
     import main_figs as MF
-    COL.update({"shearA": COL["shear"], "convA": COL["conv"], "dnsA": COL["dns"], "plumeA": "#4f9a2f"})
+    COL.update({"shearA": COL["shear"], "convA": COL["conv"], "dnsA": COL["dns"], "plumeA": "#009e73"})
     # S10
     fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.6), gridspec_kw=dict(wspace=0.45))
     rows = [("shear", "shearA"), ("conv", "convA"), ("dns", "dnsA"), ("plume", "plumeA")]
     for i, (b, a) in enumerate(rows):
         for key, ax in (("G", axs[0]), ("inc999", axs[1])):
             rb, ra, rp = sel(R, "ens", "base", b), sel(R, "ens", "base", a), sel(R, "ens", "base", b + "P")
-            if rb: ax.plot(ms(rb, key)[0], i + 0.15, "o", color=COL.get(b, "#4f9a2f"), ms=5, mfc="white", mew=1.2)
+            if rb: ax.plot(ms(rb, key)[0], i + 0.15, "o", color=COL.get(b, "#009e73"), ms=5, mfc="white", mew=1.2)
             if ra:
-                ax.errorbar(ms(ra, key)[0], i - 0.15, xerr=ms(ra, key)[1], fmt="D", color=COL.get(b, "#4f9a2f"), ms=5,
+                ax.errorbar(ms(ra, key)[0], i - 0.15, xerr=ms(ra, key)[1], fmt="D", color=COL.get(b, "#009e73"), ms=5,
                             mec="white", mew=0.6, elinewidth=0.8)
                 if rb: ax.annotate("", xy=(ms(ra, key)[0], i - 0.15), xytext=(ms(rb, key)[0], i + 0.15),
                                    arrowprops=dict(arrowstyle="-|>", lw=0.7, color=MUTED, shrinkA=3, shrinkB=3))
-            if rp: ax.plot(ms(rp, key)[0], i - 0.15, "s", color="#2a9d8f", ms=4)
+            if rp: ax.plot(ms(rp, key)[0], i - 0.15, "s", color="#56b4e9", ms=4)
     for ax, xl in zip(axs, ["roughness gain G", "deepest incision (m)"]):
         ax.set_yticks(range(len(rows))); ax.set_yticklabels([MF.SHORT[b] for b, _ in rows], fontsize=6.5)
         ax.set_xlabel(xl); ax.grid(axis="x", color=GRID, lw=0.4); ax.spines["left"].set_visible(False)
@@ -558,9 +639,9 @@ def figS_v3(R):
     axs[0].axvline(1, color=INK, lw=0.6); axs[1].axvline(40, color=MUTED, lw=0.6, ls=":")
     axs[0].text(0.98, 0.02, "open circle: no ponds\ndiamond: aging ponds\nsquare: fixed-target ponds", transform=axs[0].transAxes,
                 fontsize=5.6, color=MUTED, ha="right")
-    fig.suptitle("S10. Ponds whose stratification builds with age (freshwater accumulates in closed basins)",
+    fig.suptitle("Ponds whose stratification builds with age (freshwater accumulates in closed basins)",
                  fontsize=7.5, x=0.02, ha="left", y=1.04)
-    save(fig, "FigS10_agingponds")
+    save(fig, "FigS10_agingponds_old")   # Dec 20, 2026: renamed; Extended Data Fig. 4 (FigS10_agingponds) is figs_ponds.py
     # S11
     fig, ax = plt.subplots(figsize=(3.6, 2.6))
     for v in ["shear", "dns", "conv", "plume", "dnsF"]:
@@ -571,7 +652,6 @@ def figS_v3(R):
     ax.axhline(1, color=INK, lw=0.6); ax.set_xscale("log"); ax.set_xticks([10, 20, 40]); ax.set_xticklabels(["10", "20", "40"])
     ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax.set_xlabel("slope-smoothing (boundary-layer) scale (m)"); ax.set_ylabel("roughness gain G"); ax.legend(fontsize=5.6)
-    ax.set_title("Slope scale at 5 m resolution", fontsize=7.5)
     save(fig, "FigS11_slopescale")
     # S12
     fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.4), gridspec_kw=dict(wspace=0.45))
@@ -590,7 +670,7 @@ def figS_v3(R):
         x, y, zb, u = sm.setup(dict(p, theta_gl=th, z_front=-367.57)); axs[2].plot(x / 1e3, zb, color=c, lw=1.1, label=f"{th}°")
     axs[2].set_xlabel("km from GL"); axs[2].set_ylabel("mean draft (m)"); axs[2].legend(fontsize=5.6, title="GL slope", title_fontsize=5.6)
     for a, l in zip(axs, "abc"): panel_label(a, l, x=-0.22)
-    fig.suptitle("S12. GL slope with fixed draft at the GL (-900 m) and front (-368 m)", fontsize=7.5, x=0.02, ha="left", y=1.05)
+    fig.suptitle("GL slope with fixed draft at the GL (-900 m) and front (-368 m)", fontsize=7.5, x=0.02, ha="left", y=1.05)
     save(fig, "FigS12_glslope")
 
 def figS_stair(R):
@@ -607,13 +687,12 @@ def figS_stair(R):
         rr = [r for r in sel(R, "stair", lab, "dnsF") if r["params"]["melt_mult"] > 20]
         if not rr: continue
         r = rr[0]; z = r["zbar"] + r["field"][r["field"].shape[0] // 2].astype(float) - 120 * i
-        c = ["#9a9a9a", "#2a9d8f", "#c98a14", "#8e6bbf", "#4b2e83"][i]
+        c = ["#9a9a9a", "#56b4e9", "#e69f00", "#8e6bbf", "#4b2e83"][i]
         ax.plot(r["x"] / 1e3, z, color=c, lw=1.1)
         ax.text(5.05, z[-30:].mean(), f"{txt}\nG = {r['G']:.1f}", fontsize=5.8, color=c, va="center")
     ax.set_xlim(0, 5); ax.set_ylabel("draft (m), offset 120 m per case"); ax.set_xlabel("km from GL")
     ax.plot([0.1, 0.1], [ax.get_ylim()[0] + 10, ax.get_ylim()[0] + 60], color=INK, lw=1.2)
     ax.text(0.15, ax.get_ylim()[0] + 35, "50 m", fontsize=6, va="center")
-    ax.set_title("Offset-linear law + flat stratification on a uniform 4° base, melt-dominated thinning (M = 1)", fontsize=7)
     panel_label(ax, "a", x=-0.07)
     ax = fig.add_subplot(gs[1])
     r = [r for r in sel(R, "stair", "age-hc0.5", "dnsF") if r["params"]["melt_mult"] > 20][0]
@@ -621,7 +700,6 @@ def figS_stair(R):
     ax.imshow(LightSource(315, 35).shade(zb, cmap=cmc.lajolla, vert_exag=3, dx=10, dy=10, blend_mode="soft"),
               extent=[0, 5, 0, 1], origin="lower", aspect="auto")
     ax.set_xlabel("km from GL"); ax.set_ylabel("y (km)")
-    ax.set_title("Aging ponds (h$_c$ = 0.5 m): plan view of absolute draft, hillshaded. Flats separated by "
-                 "cross-flow scarps", fontsize=7)
+    ax.set_title("Aging ponds, $h_c$ = 0.5 m", fontsize=6.5)
     panel_label(ax, "b", x=-0.07)
     save(fig, "FigS13_staircase")
