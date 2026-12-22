@@ -33,7 +33,7 @@ ax.text(0.988, 0.06, "ocean (meltwater pooled under each step corner)", transfor
 ris = np.where(sl > 25)[0]
 if len(ris):
     i0 = ris[len(ris) // 2]
-    ax.annotate("wall: steep, melts fast", xy=(xs[i0], z[i0]), xytext=(xs[i0] - 0.30, z[i0] + 42), fontsize=6, ha="center",
+    ax.annotate("wall: steep, melts quickly", xy=(xs[i0], z[i0]), xytext=(xs[i0] - 0.30, z[i0] + 42), fontsize=6, ha="center",
                 arrowprops=dict(arrowstyle="->", lw=0.7, color=INK))
     tr = np.where((np.abs(sl) < 0.7) & (np.arange(len(sl)) > i0 + 4))[0]
     if len(tr):

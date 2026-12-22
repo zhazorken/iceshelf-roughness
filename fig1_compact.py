@@ -10,11 +10,14 @@ from fig1_layout import scalebar
 
 W, H = 7.2, 6.75          # bottom whitespace is trimmed by save (bbox_inches="tight")
 WITH_3D = False          # Dec 20: the 3D views moved to their own figure (fig2_3d.py); True restores panel j
-FS, FS_T, FS_H, FS_L = 5.6, 6.0, 6.6, 8.0        # ticks/labels, map titles, block headers, panel letters
+FS, FS_T, FS_H, FS_L = 5.8, 6.6, 7.2, 8.0        # ticks/labels, map titles, block headers, panel letters
 
-FLANK_TITLES = ["All mechanisms\n($u_{*a}$ = 0.3 mm s$^{-1}$)",
-                "No pooling",
-                "$u_{*a}$ = 1 mm s$^{-1}$"]
+FLANK_TITLES = ["All mechanisms: terraces\nweak current, $u_{*a}$ = 0.3 mm s$^{-1}$",
+                "No pooling: recesses\nweak current, $u_{*a}$ = 0.3 mm s$^{-1}$",
+                "Stronger current: smooth\n$u_{*a}$ = 1 mm s$^{-1}$"]
+SHELF_TITLES = {"shear": "Shear melt: crevasses preserved",
+                "conv": "sin$^{2/3}$ convection: crevasses widen into craters",
+                "pond": "sin$^{2/3}$ convection, 3% of meltwater retained, 40\u2013150 m crevasses: some preserved, some widened"}
 
 
 def axin(fig, x, ytop, w, h, **kw):
@@ -34,17 +37,19 @@ def draw(fig, F, recs, order, T, vlim=50.0):
     L = 0.40                                     # left margin: letters and y tick labels
     # ------------------------------------------------------------------ shelf block (a-c)
     ws = 4.50 if WITH_3D else 6.10; hs = ws * 6 / 40; y = 0.02
-    text(fig, L, y, "40 km shelf", fontsize=FS_H, color=F.INK)
+    text(fig, L, y, "Shelf scale: 40 \u00d7 6 km, crevasses seeded at the grounding line", fontsize=FS_H,
+         color=F.INK, fontweight="semibold")
     y += 0.20
     for i, (v, l) in enumerate(zip(order, "abc")):
         r = recs[v]; dx = float(r["params"]["dx"])
-        lab = {"shear": "Shear melt", "conv": "sin$^{2/3}$ convection"}.get(v, F.SHORT[v])
-        text(fig, L, y, lab, fontsize=FS_T, color=F.INK); y += 0.12
+        lab = SHELF_TITLES.get(v, F.SHORT[v])
+        text(fig, L, y, lab, fontsize=FS_T, color=F.INK); y += 0.135
         ax = axin(fig, L, y, ws, hs)
         Lx, Ly = r["x"][-1] / 1e3 + dx / 2e3, r["y"][-1] / 1e3 + dx / 2e3
         ax.imshow(F.hillshade(F.sm.highpass(r["field"].astype(float), dx), dx, vlim), extent=[0, Lx, 0, Ly],
                   origin="lower", aspect="equal", interpolation="antialiased")
-        ax.text(0.995, 0.92, f"G = {r['G']:.1f}, deepest incision {r['inc999']:.0f} m", transform=ax.transAxes,
+        ax.text(0.995, 0.92, f"roughness gain G = {r['G']:.1f} ({'roughens' if r['G'] > 1 else 'smooths'});  "
+                f"deepest incision {r['inc999']:.0f} m", transform=ax.transAxes,
                 fontsize=FS, ha="right", va="top", color=F.INK, bbox=box)
         ax.set_xlim(0, 40); ax.set_ylim(0, 6); ax.set_yticks([0, 3, 6]); ax.spines[:].set_visible(False)
         ax.tick_params(length=2, labelsize=FS, pad=1.5); ax.set_ylabel("km", fontsize=FS, labelpad=1)
@@ -83,11 +88,12 @@ def draw_3d(fig, F, T, x3, y_bot):
 
 def draw_flank(fig, F, T, L, y, vlim, box):
     """Panels d-i: one column per run, relief on top and melt below. Returns the bottom (inches from top)."""
-    text(fig, L, y, "8 \u00d7 3 km of a 4\u00b0 base", fontsize=FS_H, color=F.INK)
+    text(fig, L, y, "Flank scale: 8 \u00d7 3 km of a 4\u00b0 base; relief (d, f, h) above melt rate (e, g, i)",
+         fontsize=FS_H, color=F.INK, fontweight="semibold")
     y += 0.20
     gap, rcol = 0.20, 0.62
     wp = (W - L - rcol - 2 * gap) / 3; hp = wp * 3 / 8
-    yt = y + 0.24                                       # room for two-line column titles
+    yt = y + 0.27                                       # room for two-line column titles
     norm = LogNorm(0.3, 100); im = None
     for j, (k, r, c, _) in enumerate(T):
         dx = float(r["params"]["dx"]); Lx, Ly = r["x"][-1] / 1e3 + dx / 2e3, r["y"][-1] / 1e3 + dx / 2e3
@@ -100,9 +106,9 @@ def draw_flank(fig, F, T, L, y, vlim, box):
         im = ax2.imshow(np.maximum(r["meltfield"].astype(float), 0.05), extent=[0, Lx, 0, Ly], origin="lower",
                         aspect="equal", cmap="magma", norm=norm, interpolation="antialiased")
         fl, st = F.melt_stats(r)
-        ax2.text(0.985, 0.92, f"flats {fl:.1f}, faces >30\u00b0 {st:.0f} m yr$^{{-1}}$" if st == st else
-                 f"flats {fl:.1f} m yr$^{{-1}}$", transform=ax2.transAxes, fontsize=FS, ha="right", va="top",
-                 color=F.INK, bbox=box)
+        ax2.text(0.985, 0.94, (f"flat ice (<2\u00b0): {fl:.1f} m yr$^{{-1}}$\nsteep faces (>30\u00b0): {st:.0f} m yr$^{{-1}}$"
+                               if st == st else f"flat ice (<2\u00b0): {fl:.1f} m yr$^{{-1}}$"),
+                 transform=ax2.transAxes, fontsize=FS, ha="right", va="top", color=F.INK, bbox=box, linespacing=1.15)
         for a_, l in ((ax, "dfh"[j]), (ax2, "egi"[j])):
             a_.spines[:].set_visible(False); a_.tick_params(length=2, labelsize=FS, pad=1.5)
             a_.set_yticks([0, 1, 2, 3])

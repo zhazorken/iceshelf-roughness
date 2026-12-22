@@ -23,7 +23,7 @@ def detrended(m, x0, x1):
 
 def panel_melt(ax, INK):
     ang = np.r_[0, np.logspace(-1, np.log10(90), 80)]
-    for ua, c, t, xy in ((3e-4, RC["terraces"], "weak current,\n0.3 mm s$^{-1}$:\nflats barely melt", (0.12, 0.30)),
+    for ua, c, t, xy in ((3e-4, RC["terraces"], "weak current,\n0.3 mm s$^{-1}$:\nflat ice barely melts", (0.12, 0.30)),
                          (1e-3, "#7fcab3", "1 mm s$^{-1}$", (0.12, 0.66)),
                          (2e-3, RC["smooth"], "tidal, 2 mm s$^{-1}$", (0.12, 0.88))):
         f0 = lambda a: max(a / 90, ua / UC)

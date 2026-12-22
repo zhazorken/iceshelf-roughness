@@ -17,7 +17,7 @@ import figures as F
 import main_figs as MF
 
 W = 7.2
-FS, FS_T, FS_H, FS_L = 5.6, 6.0, 6.6, 8.0
+FS, FS_T, FS_H, FS_L = 6.2, 7.2, 7.4, 8.5
 NORM, CMAP = Normalize(0, 40), matplotlib.colormaps["magma_r"]
 SHELF_X = tuple(float(v) for v in os.environ.get("SHELF_X", "3,15").split(","))   # km window of a-c
 FLANK_X = (1.5, 8.0)
@@ -62,10 +62,11 @@ def window(r, x0, x1, kind):
 def load():
     R = F.load(["results"])
     shelf = [("Shear melt: crevasses preserved", F.sel(R, "showcase", "pig", "shear")[0]),
-             ("sin$^{2/3}$ convection: craters", F.sel(R, "showcase", "pig", "conv")[0])]
+             ("sin$^{2/3}$ convection: crevasses widen into craters", F.sel(R, "showcase", "pig", "conv")[0])]
     p = pickle.load(open("results_coarse/mix_convA03show.pkl", "rb")); p["params"]["dx"] = float(p["params"]["dx"])
-    shelf.append(("sin$^{2/3}$, 3% of meltwater retained: slots and craters", p))
-    titles = ["All mechanisms: terraces", "No pooling: recesses", "$u_{*a}$ = 1 mm s$^{-1}$: smooth"]
+    shelf.append(("sin$^{2/3}$, 3% of meltwater retained: some preserved, some widened", p))
+    titles = ["All mechanisms, weak current: terraces", "No pooling, weak current: recesses",
+              "Stronger current ($u_{*a}$ = 1 mm s$^{-1}$): smooth"]
     flank = [(t, pickle.load(open(f, "rb"))) for t, (k, f, c, _) in zip(titles, MF.TERR_CASES)]
     return shelf, flank
 
@@ -78,24 +79,27 @@ def main():
     wcol = (W - 2 * L - gap) / 2
     hs = max(i.shape[0] / i.shape[1] for i in imgs_s) * wcol    # common row height for both columns
     hf = max(i.shape[0] / i.shape[1] for i in imgs_f) * wcol
-    hrow = max(hs, hf); top = 0.22; rowgap = 0.04
-    H = top + 3 * (0.14 + hrow) + 2 * rowgap + 0.40
+    hrow = max(hs, hf); top = 0.40; rowgap = 0.04; TT = 0.17      # TT: height of a row title
+    H = top + 3 * (TT + hrow) + 2 * rowgap + 0.42
     fig = plt.figure(figsize=(W, H))
     def axin(x, yt, w, h): return fig.add_axes([x / W, 1 - (yt + h) / H, w / W, h / H])
     cols = [(L, f"Shelf scale: {SHELF_X[1] - SHELF_X[0]:g} \u00d7 6 km, {SHELF_X[0]:g} to {SHELF_X[1]:g} km "
-                f"from the GL ({VEX_S:g}\u00d7 vertical)", shelf, imgs_s, "abc"),
+                f"from the GL\n({VEX_S:g}\u00d7 vertical exaggeration)", shelf, imgs_s, "abc"),
             (L + wcol + gap, f"4\u00b0 flank: {FLANK_X[0]:g} to {FLANK_X[1]:g} km \u00d7 3 km "
-                             f"({VEX_F:g}\u00d7 vertical)", flank, imgs_f, "def")]
+                             f"({VEX_F:g}\u00d7 vertical exaggeration)\n"
+                             f"weak current: ambient friction velocity $u_{{*a}}$ = 0.3 mm s$^{{-1}}$",
+             flank, imgs_f, "def")]
     for x0, head, runs, imgs, letters in cols:
-        fig.text(x0 / W, 1 - 0.02 / H, head, va="top", fontsize=FS_H, color=F.INK)
+        fig.text(x0 / W, 1 - 0.02 / H, head, va="top", fontsize=FS_H, color=F.INK, fontweight="semibold",
+                 linespacing=1.2)
         y = top
         for (t, r), img, l in zip(runs, imgs, letters):
             fig.text(x0 / W, 1 - y / H, l, va="top", fontsize=FS_L, fontweight="bold", color=F.INK)
-            fig.text((x0 + 0.15) / W, 1 - (y + 0.015) / H, t, va="top", fontsize=FS_T, color=F.INK)
+            fig.text((x0 + 0.17) / W, 1 - (y + 0.012) / H, t, va="top", fontsize=FS_T, color=F.INK)
             h = wcol * img.shape[0] / img.shape[1]
-            ax = axin(x0, y + 0.14 + (hrow - h) / 2, wcol, h); ax.imshow(img, interpolation="antialiased")
+            ax = axin(x0, y + TT + (hrow - h) / 2, wcol, h); ax.imshow(img, interpolation="antialiased")
             ax.set_axis_off()
-            y += 0.14 + hrow + rowgap
+            y += TT + hrow + rowgap
     ya = H - 0.28                                    # flow arrow (left) and slope colorbar (right)
     ax = axin(L, ya - 0.06, wcol * 0.33, 0.12); ax.set_axis_off(); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     ax.annotate("", xy=(0.45, 0.75), xytext=(0.0, 0.75), arrowprops=dict(arrowstyle="-|>", lw=0.7, color=F.INK))

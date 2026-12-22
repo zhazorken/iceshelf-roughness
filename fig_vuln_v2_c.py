@@ -18,6 +18,11 @@ cx.set_ylim(len(vals) - 0.4, -0.9); cx.set_xlim(0.2, 1.04); cx.tick_params(axis=
 cx.set_xlabel("surface-crevasse depth that cuts\nthrough 1% of columns, $d/H$"); cx.grid(axis="x", color=GRID, lw=0.4)
 
 cx.text(s40 - 0.015, len(vals) - 0.55, "seeded", fontsize=5.6, ha="right", va="center", color=INK)
+# reader aid: lower d/H = shallower surface crevasses cut through, i.e. ocean-driven basal incision matters more
+cx.annotate("", xy=(0.0, 1.025), xytext=(0.62, 1.025), xycoords="axes fraction",
+            arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.8, mutation_scale=7))
+cx.text(0.0, 1.05, "lower: ocean-driven basal incision matters more", transform=cx.transAxes, fontsize=5.8,
+        ha="left", va="bottom", color=INK)
 cx.text(-0.80, 1.06, "b", transform=cx.transAxes, fontsize=9, fontweight="bold")
 F.OUT = "figs"; save(fig, "Fig_vulnerability")
 for v, k in vals: print(k, round(v, 2))

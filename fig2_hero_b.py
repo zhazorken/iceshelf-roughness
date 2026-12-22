@@ -38,7 +38,7 @@ ax.set_xticks([1, 1.15, 1.5, 2, 3, 5, 10]); ax.set_xticklabels(["1", "1.15", "1.
 ax.set_yticks([0.3, 0.5, 1, 2, 5, 10]); ax.set_yticklabels(["0.3", "0.5", "1", "2", "5", "10"])
 ax.xaxis.set_minor_formatter(NullFormatter()); ax.yaxis.set_minor_formatter(NullFormatter())
 ax.set_xlabel("low-angle contrast $C_{10}$: melt on a 10° face / smooth-shelf melt", fontsize=7)
-ax.set_ylabel("roughness gain $G$ (downstream / seeded relief)", fontsize=7)
+ax.set_ylabel("roughness gain $G$ = downstream / seeded rms relief", fontsize=7)
 
 panel_label(ax, "a", x=-0.07)
 
@@ -49,15 +49,20 @@ for v, lab, *_ in NAMED:
     cur = slope_curve(v)
     if cur is None: continue
     th, mm = cur; sx.plot(th, mm, color=COL[v], lw=1.3)
-    t = {"shear": "shear", "plume": "plume-driven", "conv": "sin$^{2/3}$", "theta": "convective term"}[v]
+    sx.plot(10, np.interp(10, th, mm), "o", ms=4, color=COL[v], mec="white", mew=0.6, zorder=5)   # C10
+    t = {"shear": "shear", "plume": "plume-driven", "conv": "sin$^{2/3}$", "theta": "convective\nterm"}[v]
     pos = {"shear": (14.7, 1.05, "right", "bottom"), "plume": (14.7, 2.25, "right", "top"),
-           "conv": (7.6, 3.75, "left", "top"), "theta": (1.6, 3.85, "right", "top")}[v]
+           "conv": (7.6, 3.75, "left", "top"), "theta": (3.3, 3.97, "right", "top")}[v]
     sx.text(pos[0], pos[1], t, fontsize=5.8, color=COL[v], ha=pos[2], va=pos[3])
-sx.axvline(10, color=MUTED, lw=0.6, ls=":", zorder=0)
+# 10 deg: where C10 is read; shaded: slopes of the smooth shelf (0.3 to 4 deg), where the sign is decided
+sx.axvspan(0.3, 4.0, color="#e9e9e9", lw=0, zorder=0)
+sx.text(2.15, 0.08, "shelf\nslopes", fontsize=5.4, color=MUTED, ha="center", va="bottom", linespacing=1.0)
+sx.axvline(10, color=INK, lw=0.9, ls="--", zorder=1)
 sx.set_xlim(0, 15); sx.set_ylim(0.0, 4.0); sx.set_yticks([0, 1, 2, 3, 4]); sx.set_xticks([0, 5, 10, 15]); sx.tick_params(labelsize=6, length=2)
 sx.set_xlabel("interface slope (\u00b0)", fontsize=6.5, labelpad=1)
 sx.set_ylabel("melt / smooth-shelf melt", fontsize=6.5)
-sx.text(10.3, 0.12, "10\u00b0", ha="left", fontsize=5.8, color=MUTED, va="top")
+sx.text(10.35, 0.88, "$C_{10}$ read here:\nmelt on a 10\u00b0 face", ha="left", fontsize=6.2, color=INK, va="top",
+        fontweight="semibold", linespacing=1.1)
 for s_ in ("top", "right"): sx.spines[s_].set_visible(False)
 panel_label(sx, "b", x=-0.2, y=1.0)
 
@@ -74,7 +79,9 @@ for i, v in enumerate(order):
 cx.set_yticks(range(len(order))); cx.set_yticklabels([NAME[v] for v in order], fontsize=6)
 cx.axvline(1, color=INK, lw=0.7); cx.set_xlim(0.9, 6.4); cx.set_xticks([1, 2, 3, 4, 5, 6]); cx.tick_params(labelsize=6, length=2)
 cx.tick_params(axis="y", length=0)
-cx.set_xlabel("mean melt /\nsmooth-shelf melt", fontsize=6.5)
+cx.set_xlabel("mean melt / melt of the\nsame shelf kept smooth", fontsize=6.5)
+cx.text(-0.62, 1.04, "Rougher base, more melt\n(same ocean forcing)", transform=cx.transAxes, fontsize=6.8,
+        fontweight="semibold", color=INK, va="bottom", linespacing=1.1)
 for s_ in ("top", "right"): cx.spines[s_].set_visible(False)
 panel_label(cx, "c", x=-0.85, y=1.04)
 F.OUT = "figs"; save(fig, "Fig3_contrast")

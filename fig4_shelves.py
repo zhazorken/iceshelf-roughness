@@ -45,6 +45,27 @@ for k_, lab, c_ in BUILD:
 import matplotlib as _mpl
 _ramp = _mpl.colormaps["Blues"](np.linspace(0.45, 0.95, len(MOD)))
 for (k_, *_), c_ in zip([b for b in BUILD if b[0] in MOD], _ramp): MOD[k_]["c"] = c_
+# Dec 20: steps are cumulative. Blues for the first three, the flat-stratification step in the pink used for
+# flat stratification in every other figure, and the two pond variants (each added to flat stratification) in
+# the pond light blue.
+_bl = _mpl.colormaps["Blues"](np.linspace(0.40, 0.85, 3))
+for k_, c_ in (("b1", _bl[0]), ("b2", _bl[1]), ("b3", _bl[2]), ("b4", F.COL["dnsF"]), ("b7", F.COL["convP"]),
+               ("b5", F.COL["convP"])):
+    if k_ in MOD: MOD[k_]["c"] = c_
+# Dec 21: one blue ramp for the four cumulative steps (darker = more mechanisms), numbered labels; the pond runs are
+# two alternative variants of step 4 (not further steps), drawn as outlined bars in their own group.
+# Dec 21: only the 3% pond run (b5, as in Fig. 1c and Methods f_r = 0.03) is shown; the retention sweep is in Methods.
+# Dec 21 (later): b5 is b4 + ponds (buildup.py), so it is shown as cumulative step 5; no separate variants group.
+STEPS = [k_ for k_ in ("b1", "b2", "b3", "b4", "b5") if k_ in MOD]
+VARS = []
+_bl = _mpl.colormaps["Blues"](np.linspace(0.40, 0.95, len(STEPS)))
+SLAB = {"b1": "1  shear melt, 40 m crevasses", "b2": "2  + crevasses 40\u2013250 m",
+        "b3": "3  + convective-shear, weak currents", "b4": "4  + flat stratification",
+        "b5": "5  + ponds, 3% retained", "b7": "+ ponds, 1% retained"}
+for i_, k_ in enumerate(STEPS): MOD[k_]["c"] = _bl[i_]
+for k_ in VARS: MOD[k_]["c"] = _bl[-1]
+for k_ in MOD: MOD[k_]["lab"] = SLAB.get(k_, MOD[k_]["lab"])
+OBSCOL = {"pig": "#8c510a", "dotson": "#c99a3d"}     # observed shelves: one earth-tone family, used in b and c
 PROF = ["b1", "b4"]          # model steps drawn in b and c: simplest and with flat stratification
 FS = 6.5
 PART = os.environ.get("PART", "main")

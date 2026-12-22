@@ -40,11 +40,11 @@ for k in SHOWB:
     o = OBS[k]; s_, lo, md, hi = local_rms(o["s"], o["Z"], OC.DS); mm = s_ > 3e3
     MEDS.append(np.interp(np.arange(3e3, 39.5e3, 250.0), s_, md))
     if k in ("pig", "dotson"):
-        ax.plot(s_[mm] / 1e3, md[mm], color=INK, lw=1.2, ls="-" if k == "pig" else "--", zorder=4)
-        LBL.append([float(np.mean(md[mm][-12:])), o["name"] + " (obs.)", INK])
+        ax.plot(s_[mm] / 1e3, md[mm], color=OBSCOL[k], lw=1.6, ls="-" if k == "pig" else (0, (4, 1.5)), zorder=4)
+        LBL.append([float(np.mean(md[mm][-12:])), o["name"] + " (observed)", OBSCOL[k]])
 sg = np.arange(3e3, 39.5e3, 250.0) / 1e3; MEDS = np.array(MEDS)
 ax.fill_between(sg, MEDS.min(0), MEDS.max(0), color="#bdbdbd", alpha=0.55, lw=0, zorder=1)
-ax.text(4.0, 33.0, "grey band: range of five observed shelves", fontsize=FS - 0.3, color="#6b6b6b", va="top")
+ax.text(4.0, 33.0, "gray band: range of five observed shelves", fontsize=FS - 0.3, color="#6b6b6b", va="top")
 NSTEP = [k_ for k_ in ("b1", "b3", "b4") if k_ in MOD]
 ZBAR = {}
 for k_ in NSTEP:
@@ -52,9 +52,9 @@ for k_ in NSTEP:
 for k_ in NSTEP:
     d = MOD[k_]; zb_ = np.interp(d["xs"], ZBAR[k_][0], ZBAR[k_][1])
     s_, lo, md, hi = local_rms(d["xs"], d["Z"], d["xs"][1] - d["xs"][0], mean=zb_); mm = s_ > 3e3
-    ax.plot(s_[mm] / 1e3, md[mm], color=d["c"], lw=2.2, zorder=5)
-    LBL.append([float(np.mean(md[mm][-12:])), d["lab"].replace("convective-shear, weak currents", "conv.-shear, weak currents")
-                .replace("shear, 40 m crevasses", "shear melt"), d["c"]])
+    ax.plot(s_[mm] / 1e3, md[mm], color=d["c"], lw=1.6, zorder=5)
+    LBL.append([float(np.mean(md[mm][-12:])), {"b1": "step 1: shear melt", "b3": "step 3: + conv.-shear",
+                "b4": "step 4: + flat stratification"}[k_], d["c"]])
 ax.set_xlim(3, 40); ax.set_ylim(0, 35); ax.grid(axis="y", color=GRID, lw=0.4)
 LBL.sort(key=lambda t: t[0]); dy = 0.055 * ax.get_ylim()[1]
 for i in range(1, len(LBL)): LBL[i][0] = max(LBL[i][0], LBL[i - 1][0] + dy)
@@ -62,7 +62,7 @@ for yv, t, c in LBL: ax.text(40.6, yv, t, fontsize=FS - 0.3, va="center", color=
 ax.tick_params(labelsize=6, length=2); ax.set_xlabel("distance from grounding line (km)", fontsize=FS)
 ax.set_ylabel("local rms relief, 2 to 20 km (m)", fontsize=FS)
 for s_ in ("top", "right"): ax.spines[s_].set_visible(False)
-ax.set_title("observed (black, grey) against model steps (blue)", fontsize=6.2, loc="left", color=INK, pad=3)
+ax.set_title("observed shelves (brown) and model steps (blue, cumulative)", fontsize=6.2, loc="left", color=INK, pad=3)
 
 panel_label(ax, "b", x=-0.12, y=1.0)
 exec(open("fig4_shelves_c.py").read())

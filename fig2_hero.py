@@ -23,8 +23,12 @@ ax.axvspan(1.15, 1.18, color="#7d7d7d", alpha=0.55, lw=0, zorder=1)
 ax.axhline(1, color=INK, lw=0.7, zorder=1)
 ax.text(1.19, 7.3, "threshold: ~15% more melt\non a 10° face than on the shelf",
         fontsize=6.5, color=INK, ha="left", va="top")
-ax.text(11.7, 1.08, "roughens \u2191", fontsize=6.5, color=MUTED, ha="right", va="bottom")
-ax.text(11.7, 0.93, "smooths \u2193", fontsize=6.5, color=MUTED, ha="right", va="top")
+# roughening (G > 1) and smoothing (G < 1) halves, shaded, with bold labels
+ax.axhspan(1, 10, color=RED, lw=0, zorder=0); ax.axhspan(0.28, 1, color=BLUE, lw=0, zorder=0)
+ax.text(11.7, 1.07, "G > 1: base roughens \u2191", fontsize=8, fontweight="bold", color="#b4441f", ha="right",
+        va="bottom", zorder=8)
+ax.text(11.7, 0.62, "G < 1: base smooths \u2193", fontsize=8, fontweight="bold", color="#1f5f99", ha="right",
+        va="top", zorder=8)
 
 # offset-linear family (grey) and convective-shear u* scan (orange)
 rows = []

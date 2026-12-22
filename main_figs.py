@@ -324,6 +324,6 @@ def fig4(R):
     axs[1].text(0.98, 0.02, "roughens →", transform=axs[1].transAxes, ha="right", fontsize=6, color=MUTED)
     axs[1].text(0.02, 0.02, "← smooths", transform=axs[1].transAxes, ha="left", fontsize=6, color=MUTED)
     panel_label(axs[0], "c", x=-0.62, y=1.04); panel_label(axs[1], "d", x=-0.62, y=1.04)
-    fig.text(0.5, 0.0, "c, d: low (blue) and high (vermillion) value of each parameter, grey bar = range, black tick = baseline "
+    fig.text(0.5, 0.0, "c, d: low (blue) and high (red) value of each parameter, gray bar = range, black tick = baseline "
              "(4 seeds). Values shown for the three most influential parameters.", fontsize=5.8, color=MUTED, ha="center")
     save(fig, "FigED_incisions")

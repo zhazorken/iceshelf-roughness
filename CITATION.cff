@@ -6,11 +6,11 @@ authors:
     given-names: Ken X.
     orcid: "https://orcid.org/0000-0002-6260-4315"
     affiliation: "University of North Carolina at Chapel Hill"
-version: "1.0.1"
+version: "1.0.2"
 date-released: "2026-12-21"
 license: MIT
 repository-code: "https://github.com/zhazorken/iceshelf-roughness"
-doi: "10.5281/zenodo.25467828"
+doi: "10.5281/zenodo.25467827"
 preferred-citation:
   type: article
   title: "How does the ocean roughen ice shelves?"

@@ -4,7 +4,7 @@
 
 Kinematic model of an advecting ice-shelf base reshaped by slope-dependent melt, and the scripts that make every
 figure, Extended Data item and Supplementary Video 1 of Zhao, "How does the ocean roughen ice shelves?"
-(submitted to Nature Geoscience). Code archive: https://doi.org/10.5281/zenodo.25467828 (v1.0.0). Model output: https://doi.org/10.5281/zenodo.25468430. Licence: MIT (`LICENSE`).
+(submitted to Nature Geoscience). Code archive (all versions): https://doi.org/10.5281/zenodo.25467827. Model output: https://doi.org/10.5281/zenodo.25468430. Licence: MIT (`LICENSE`).
 
 ## Requirements
 Python 3.10 or newer; `pip install -r requirements.txt`. The video needs ffmpeg (or `imageio-ffmpeg`).
