@@ -24,7 +24,7 @@ for v, lab, off, ins in NAMED:
     C = np.mean([r["C10"] for r in rs]); g = ms(rs, "G"); pts[v] = (C, g[0])
     ax.plot(C, g[0], "o", ms=8.5, color=COL[v], mec="white", mew=1.0, zorder=7)
     ax.annotate(lab, (C, g[0]), textcoords="offset points", xytext=off, fontsize=6.8, color=COL[v], zorder=7)
-for v, base, t, off in (("dnsF", "dns", "+ flat stratification", (6, -2)),
+for v, base, t, off in (("dnsF", "dns", "+ flat stratification", (23, -2)),
                         ("convP", "conv", "+ pooling", (6, -4)), ("convA", "conv", "+ aging ponds", (6, -4))):
     rs = sel(R, "ens", "base", v); b = pts.get(base) or ((np.mean([r["C10"] for r in sel(R, "ens", "base", base)]),
                                                             ms(sel(R, "ens", "base", base), "G")[0]) if sel(R, "ens", "base", base) else None)
@@ -40,11 +40,11 @@ ax.xaxis.set_minor_formatter(NullFormatter()); ax.yaxis.set_minor_formatter(Null
 ax.set_xlabel("low-angle contrast $C_{10}$: melt on a 10° face / smooth-shelf melt", fontsize=7)
 ax.set_ylabel("roughness gain $G$ = downstream / seeded rms relief", fontsize=7)
 
-panel_label(ax, "a", x=-0.07)
+panel_label(ax, "b", x=-0.07); panel_label(sa, "a", x=-0.03)
 
 # b (Dec 20): melt against slope of the named processes (was four insets in a). The old b, rms relief along
 # the shelf, is Extended Data (ed_lines.py, panel a); pre-change scripts in /tmp/bk_thin/
-sx = fig.add_axes([0.72, 0.60, 0.25, 0.36])
+sx = fig.add_axes([0.72, 0.60 * K, 0.25, 0.36 * K])
 for v, lab, *_ in NAMED:
     cur = slope_curve(v)
     if cur is None: continue
@@ -64,11 +64,11 @@ sx.set_ylabel("melt / smooth-shelf melt", fontsize=6.5)
 sx.text(10.35, 0.88, "$C_{10}$ read here:\nmelt on a 10\u00b0 face", ha="left", fontsize=6.2, color=INK, va="top",
         fontweight="semibold", linespacing=1.1)
 for s_ in ("top", "right"): sx.spines[s_].set_visible(False)
-panel_label(sx, "b", x=-0.2, y=1.0)
+panel_label(sx, "c", x=-0.2, y=1.0)
 
 
 # c: mean melt enhancement (compact horizontal bars)
-cx = fig.add_axes([0.835, 0.12, 0.135, 0.33])
+cx = fig.add_axes([0.835, 0.12 * K, 0.135, 0.33 * K])
 # shear and convective-shear with tidal u* give the same base and the same mean melt (0.999), so one row
 order = [v for v in ["convA", "convP", "shear", "plume", "conv", "theta", "dnsF"] if sel(R, "ens", "base", v)]
 NAME = dict({v: MF.SH2(SH[v]) for v in order}, shear="Shear; conv.-shear, tidal $u_*$", plume="Plume-driven")
@@ -83,5 +83,5 @@ cx.set_xlabel("mean melt / melt of the\nsame shelf kept smooth", fontsize=6.5)
 cx.text(-0.62, 1.04, "Rougher base, more melt\n(same ocean forcing)", transform=cx.transAxes, fontsize=6.8,
         fontweight="semibold", color=INK, va="bottom", linespacing=1.1)
 for s_ in ("top", "right"): cx.spines[s_].set_visible(False)
-panel_label(cx, "c", x=-0.85, y=1.04)
+panel_label(cx, "d", x=-0.85, y=1.04)
 F.OUT = "figs"; save(fig, "Fig3_contrast")

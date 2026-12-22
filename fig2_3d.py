@@ -65,7 +65,8 @@ def load():
              ("sin$^{2/3}$ convection: crevasses widen into craters", F.sel(R, "showcase", "pig", "conv")[0])]
     p = pickle.load(open("results_coarse/mix_convA03show.pkl", "rb")); p["params"]["dx"] = float(p["params"]["dx"])
     shelf.append(("sin$^{2/3}$, 3% of meltwater retained: some preserved, some widened", p))
-    titles = ["All mechanisms, weak current: terraces", "No pooling, weak current: recesses",
+    titles = ["All mechanisms, weak current ($u_{*a}$ = 0.3 mm s$^{-1}$): terraces",
+              "No pooling, weak current ($u_{*a}$ = 0.3 mm s$^{-1}$): recesses",
               "Stronger current ($u_{*a}$ = 1 mm s$^{-1}$): smooth"]
     flank = [(t, pickle.load(open(f, "rb"))) for t, (k, f, c, _) in zip(titles, MF.TERR_CASES)]
     return shelf, flank
@@ -86,8 +87,7 @@ def main():
     cols = [(L, f"Shelf scale: {SHELF_X[1] - SHELF_X[0]:g} \u00d7 6 km, {SHELF_X[0]:g} to {SHELF_X[1]:g} km "
                 f"from the GL\n({VEX_S:g}\u00d7 vertical exaggeration)", shelf, imgs_s, "abc"),
             (L + wcol + gap, f"4\u00b0 flank: {FLANK_X[0]:g} to {FLANK_X[1]:g} km \u00d7 3 km "
-                             f"({VEX_F:g}\u00d7 vertical exaggeration)\n"
-                             f"weak current: ambient friction velocity $u_{{*a}}$ = 0.3 mm s$^{{-1}}$",
+                             f"({VEX_F:g}\u00d7 vertical exaggeration)",
              flank, imgs_f, "def")]
     for x0, head, runs, imgs, letters in cols:
         fig.text(x0 / W, 1 - 0.02 / H, head, va="top", fontsize=FS_H, color=F.INK, fontweight="semibold",

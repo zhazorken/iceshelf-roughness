@@ -16,8 +16,11 @@ from figures import sel, ms, INK, MUTED, GRID, panel_label, save
 
 R = F.load(["results_ed"]); COL = MF.COL; SH = MF.SHORT
 BLUE, RED = "#e3edf6", "#f9e6e3"
-fig = plt.figure(figsize=(7.2, 4.3))          # Dec 20: b (rms along the shelf) moved to Extended Data
-ax = fig.add_axes([0.08, 0.12, 0.54, 0.84])
+HT = 5.75; K = 4.3 / HT                       # Dec 21: schematic strip (panel a) above the former a-c, now b-d
+fig = plt.figure(figsize=(7.2, HT))
+import fig2_schematic as SC
+sa, _ = SC.panel(fig, [0.08, 0.815, 0.43, 0.165], [0.54, 0.815, 0.43, 0.165], INK)
+ax = fig.add_axes([0.08, 0.12 * K, 0.54, 0.84 * K])
 
 ax.axvspan(1.15, 1.18, color="#7d7d7d", alpha=0.55, lw=0, zorder=1)
 ax.axhline(1, color=INK, lw=0.7, zorder=1)
@@ -50,7 +53,7 @@ if len(sw) > 1:
     ax.plot(sw[:, 1], sw[:, 2], "-", color=COL["dns"], lw=1.3, zorder=4)
     for f_, C_, G_ in sw:
         if f_ in (0.05, 0.1):
-            ax.annotate(f"$u_*$\u00d7{f_:g}", (C_, G_), textcoords="offset points", xytext=(4, -10) if f_ == 0.05 else (6, -3),
+            ax.annotate(f"$u_*$\u00d7{f_:g}", (C_, G_), textcoords="offset points", xytext=(4, -10) if f_ == 0.05 else (9, -9),
                         fontsize=6, color=COL["dns"])
     ax.text(8.3, 2.75, "convective-shear,\n$u_*$ scaled 0 to 2", fontsize=6, color=COL["dns"], ha="center", va="top")
 

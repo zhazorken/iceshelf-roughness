@@ -61,6 +61,8 @@ def panel_scales(ax, sc, INK, MUTED):
             if np.isfinite(h) and np.isfinite(L): ax.plot(h, L, "^", color="#8f8f8f", ms=3.4, mfc="#8f8f8f" if key == "far" else "white")
     ax.plot([], [], "o", color=c, ms=3.8, label="4° base"); ax.plot([], [], "s", color=c, ms=3.8, label="8° base")
     ax.plot([], [], "^", color="#8f8f8f", ms=3.4, label="4°, melt ×0.5 or ×2.5")
-    ax.plot([], [], "o", color=INK, mfc="white", ms=3.8, label="open: 1 to 3 km, filled: 4.5 to 7.5 km")
+    ax.plot([], [], "o", color=INK, mfc="white", ms=3.8, label="1 to 3 km from GL")
+    ax.plot([], [], "o", color=INK, ms=3.8, label="4.5 to 7.5 km")
     ax.set_xlim(0, 66); ax.set_ylim(0, 620); ax.set_xlabel("step height (m)"); ax.set_ylabel("terrace width (m)")
-    ax.legend(fontsize=5.6, loc="upper left", handlelength=1.2, frameon=False)
+    ax.legend(fontsize=5.6, loc="lower right", bbox_to_anchor=(1.06, 1.03), ncol=2, handlelength=1.0,
+              handletextpad=0.4, columnspacing=0.8, borderaxespad=0, frameon=False)

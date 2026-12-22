@@ -30,6 +30,9 @@ pts = np.array([xs, z]).T.reshape(-1, 1, 2); seg = np.concatenate([pts[:-1], pts
 lc = LineCollection(seg, cmap="magma_r", norm=plt.Normalize(0, 45), lw=2.4); lc.set_array(np.clip(sl[:-1], 0, 45)); ax.add_collection(lc)
 ax.text(0.012, 0.93, "ice", transform=ax.transAxes, fontsize=6.5, color=MUTED, va="top")
 ax.text(0.988, 0.06, "ocean (meltwater pooled under each step corner)", transform=ax.transAxes, fontsize=6, color=MUTED, ha="right")
+ax.annotate("", xy=(0.25, 0.905), xytext=(0.17, 0.905), xycoords="axes fraction",
+            arrowprops=dict(arrowstyle="-|>", lw=0.8, color=INK, mutation_scale=7))
+ax.text(0.16, 0.905, "ice flow", transform=ax.transAxes, fontsize=6, color=INK, ha="right", va="center")
 ris = np.where(sl > 25)[0]
 if len(ris):
     i0 = ris[len(ris) // 2]

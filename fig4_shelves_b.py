@@ -8,9 +8,10 @@ im = ax.pcolormesh(x[m], y[n], b, cmap="cividis", vmin=-1000, vmax=-250, shading
 for o in np.arange(-4e3, 4.01e3, 1e3):
     ax.plot([(x0 - uy * o) / 1e3, (x0 + ux * 40e3 - uy * o) / 1e3], [(y0 + ux * o) / 1e3, (y0 + uy * 40e3 + ux * o) / 1e3],
             color="white", lw=0.5 if o else 1.1, alpha=0.9)
-ax.annotate("GL", xy=(x0 / 1e3, y0 / 1e3), xytext=(x0 / 1e3 + 9, y0 / 1e3 + 3), fontsize=FS, color=INK,
+ax.annotate("GL", xy=(x0 / 1e3, y0 / 1e3), xytext=(x0 / 1e3 + 15, y0 / 1e3 + 5), fontsize=FS, color=INK,
             arrowprops=dict(arrowstyle="-", lw=0.6, color=INK))
 ax.set_aspect("equal"); ax.tick_params(labelsize=6, length=2)
+ax.set_xticks([-1640, -1620, -1600, -1580]); ax.set_yticks([-340, -320, -300, -280, -260])
 ax.set_xlabel("x (km, polar stereographic)", fontsize=FS); ax.set_ylabel("y (km)", fontsize=FS)
 ax.set_title("Pine Island", fontsize=6.5, loc="left")
 cax = fig.add_axes([0.09, 0.49, 0.31, 0.012])

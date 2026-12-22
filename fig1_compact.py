@@ -56,7 +56,11 @@ def draw(fig, F, recs, order, T, vlim=50.0):
         if i < len(order) - 1: ax.set_xticklabels([])
         else: ax.set_xlabel("distance from grounding line (km)", labelpad=1, fontsize=FS)
         letter(ax, l, x=-0.045)
-        if i == 0: scalebar(ax, 33.5, 0.6, 5.0, "5 km", F.INK)
+        if i == 0:
+            scalebar(ax, 33.5, 0.6, 5.0, "5 km", F.INK)
+            ax.annotate("", xy=(1.0, 1.075), xytext=(0.93, 1.075), xycoords="axes fraction",
+                        arrowprops=dict(arrowstyle="-|>", lw=0.8, color=F.INK, mutation_scale=7))
+            ax.text(0.922, 1.075, "ice flow", transform=ax.transAxes, fontsize=FS, ha="right", va="center", color=F.INK)
         if v == "pond":
             for (xa, ya, xt, yt, t) in F.POND_ARROWS:
                 ax.annotate(t, xy=(xa, ya), xytext=(xt, yt), fontsize=FS, color=F.INK, ha="center", va="center",

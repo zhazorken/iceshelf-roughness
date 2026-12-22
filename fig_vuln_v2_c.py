@@ -10,7 +10,9 @@ NC = dict(F.SHORT, shear="Shear", dns="Conv.-shear, tidal", dnsQ="Conv.-shear, q
 for i, (v, k) in enumerate(vals):
     cx.plot([v, s40], [i, i], color=COL[k], lw=1.0, alpha=0.6)
     cx.plot(v, i, "o", ms=4.6, color=COL[k], mec="white", mew=0.5, zorder=3)
-    cx.text(v, i - 0.22, f"{v:.2f}", fontsize=5.8, ha="center", va="bottom", color=INK)   # above the dot
+    right = v > s40 + 0.005                          # beside the dot, on the side away from the seeded line
+    cx.text(v + (0.025 if right else -0.025), i, f"{v:.2f}", fontsize=5.8, ha="left" if right else "right",
+            va="center", color=INK)
 cx.axvline(s40, color=INK, ls=":", lw=0.9)
 cx.set_yticks(range(len(vals))); cx.set_yticklabels([NC[k] for _, k in vals], fontsize=6)
 for t, (_, k) in zip(cx.get_yticklabels(), vals): t.set_color(COL[k])
